@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Builds Sputnik OS Zero Gravity 0.6 on Windows 11 with WSL 2. One command, no Linux desktop needed.
+  Builds Sputnik OS Zero Gravity 0.7 on Windows 11 with WSL 2. One command, no Linux desktop needed.
 .DESCRIPTION
   Uses an existing WSL 2 distribution (Debian by default) only as a host: a separate, checksummed Arch Linux environment is
   unpacked under /var/tmp/sputnik-builds inside it. Your distribution, its packages and your files are not changed or deleted.
@@ -13,7 +13,7 @@
 #>
 param(
     [string]$Distro = 'Debian',
-    [string]$OutDir = (Join-Path $env:USERPROFILE ("Downloads\Sputnik_Zero_Gravity_0.6-" + (Get-Date -Format 'yyyyMMdd-HHmmss'))),
+    [string]$OutDir = (Join-Path $env:USERPROFILE ("Downloads\Sputnik_OS_0.7.0-" + (Get-Date -Format 'yyyyMMdd-HHmmss'))),
     [switch]$Dev,
     [switch]$CleanUp
 )

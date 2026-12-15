@@ -1,5 +1,5 @@
 # Changelog
-## 0.7 (in development)
+## 0.7.0 — 2026-12-15
 - 41 desktop shortcuts, all changeable. Shortcuts with Alt + Shift work now.
 - Clipboard history with search, pins and pictures.
 - Window snapping, snap layouts, a new Alt + Tab, remembered window places, spring animations.

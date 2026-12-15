@@ -3,7 +3,7 @@
 iso_name="Sputnik_Zero_Gravity"
 iso_label="SPUTNIK_ZG06"
 iso_publisher="Sputnik OS"
-iso_application="Sputnik OS Zero Gravity 0.6 live and install medium"
+iso_application="Sputnik OS Zero Gravity 0.7.0 live and install medium"
 iso_version="$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y.%m.%d)"
 install_dir="sputnik"
 bootmodes=('bios.syslinux' 'uefi.systemd-boot')
