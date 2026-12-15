@@ -1,0 +1,11 @@
+pkgname=sputnik-desktop
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Sputnik OS desktop: Orbit shell, Orbit Glass themes, applications and session"
+arch=(x86_64)
+license=(GPL-3.0-or-later)
+depends=(hyprland quickshell xfce4-terminal thunar firefox networkmanager pipewire wireplumber greetd plymouth inter-font adwaita-icon-theme adw-gtk-theme grim slurp wl-clipboard libnotify brightnessctl aria2 polkit libnotify xdg-utils)
+optdepends=('git: worktree mode in Parallel Reality')
+options=(!strip !debug)
+install=sputnik-desktop.install
+package() { cp -a --no-preserve=ownership "$SPUTNIK_STAGE/." "$pkgdir/"; }

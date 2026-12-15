@@ -1,0 +1,163 @@
+#!/bin/bash
+# The Sputnik command line.
+R=$'\e[38;5;203m'; B=$'\e[1m'; D=$'\e[2m'; G=$'\e[32m'; Y=$'\e[33m'; N=$'\e[0m'; [ -t 1 ] || R= B= D= G= Y= N=
+cfg=${XDG_CONFIG_HOME:-$HOME/.config}/sputnik
+die() { echo "sputnik: $*" >&2; exit 1; }
+fact() { /usr/lib/sputnik/sysinfo | sed -n "s/^$1=//p"; }
+help() { cat <<E
+${R}★${N} ${B}Sputnik OS${N}
+
+  sputnik info                      about this system
+  sputnik doctor [--graphics|--desktop|--performance|--storage|--fonts|--locale|--applications|--all]
+  sputnik inspect                   which programs and services use the most
+  sputnik memory                    where the memory is: programs, live files, cache
+  sputnik profile [auto|full|balanced|ultra]   performance profile
+  sputnik language [en|ar]          interface language
+  sputnik recover                   Instant Recovery: the default desktop again
+  sputnik update                    update the whole system
+  sputnik packages search|install|remove|info NAME, list
+  sputnik downloads [add URL]       Download Station
+  sputnik monitor                   live processor, memory and network numbers
+  sputnik theme [list|set NAME|wallpaper FILE]
+  sputnik scene [list|NAME|none]    Mission Scenes
+  sputnik desktop edit|state|export [FILE]|import FILE|reset
+  sputnik snapshot [list|create NOTE]   System Time Machine
+  sputnik repair                    fix common desktop problems
+E
+}
+info() {
+    local l; mapfile -t l < <(/usr/lib/sputnik/sysinfo)
+    declare -A f; for x in "${l[@]}"; do f[${x%%=*}]=${x#*=}; done
+    local mem; mem=$(awk '/MemTotal/{t=$2}/MemAvailable/{a=$2}END{printf "%.2f of %.1f GB used, %.1f GB available",(t-a)/1048576,t/1048576,a/1048576}' /proc/meminfo)
+    printf '\n%s          ▲          %s  %sSputnik OS%s Arch Reborn %s\n' "$R" "$N" "$B" "$N" "${f[version]}"
+    printf '%s         ▟█▙         %s  %sKernel%s     %s\n' "$R" "$N" "$D" "$N" "${f[kernel]}"
+    printf '%s  ▄▄▄▄▄▄▄███▄▄▄▄▄▄▄  %s  %sDesktop%s    %s\n' "$R" "$N" "$D" "$N" "${f[hyprland]}"
+    printf '%s   ▀██████████████▀  %s  %sShell%s      %s\n' "$R" "$N" "$D" "$N" "${f[quickshell]}"
+    printf '%s     ▀█████████▀     %s  %sProcessor%s  %s\n' "$R" "$N" "$D" "$N" "${f[cpu]}"
+    printf '%s     ▟████▀████▙     %s  %sGraphics%s   %s\n' "$R" "$N" "$D" "$N" "${f[gpu]}"
+    printf '%s    ▟█▀▘     ▝▀█▙    %s  %sMemory%s     %s\n' "$R" "$N" "$D" "$N" "$mem"
+    printf '                       %sPackages%s   %s\n\n' "$D" "$N" "${f[packages]}"
+}
+doctor() {
+    local bad=0 what=${1:-basic}
+    h() { echo; echo " ${B}$1${N}"; }
+    t() { if eval "$2" >/dev/null 2>&1; then echo "  ${G}✓${N} $1"; else echo "  ${Y}✗${N} $1${3:+   ${D}$3${N}}"; bad=$((bad+1)); fi; }
+    i() { echo "  ${D}·${N} $1: $2"; }
+    want() { [ "$what" = "$1" ] || [ "$what" = all ]; }
+    if [ "$what" = basic ] || want desktop; then h "Desktop"
+        t "Hyprland is running" 'hyprctl version' "start the desktop first"
+        t "Orbit shell is running" 'systemctl --user is-active sputnik-shell' "try: sputnik repair"
+        t "Hyprland configuration has no errors" '! hyprctl configerrors | grep -q .'
+        t "No failed system services" '! systemctl --failed --no-legend | grep -v loop@ | grep -q .' "see: systemctl --failed"
+        t "No failed user services" '! systemctl --user --failed --no-legend | grep -q .' "see: systemctl --user --failed"
+        t "Sound" 'wpctl status'
+    fi
+    if [ "$what" = basic ]; then h "System"
+        t "Graphics acceleration" '! /usr/lib/sputnik/hw-profile | grep -q ^software=1' "running on the processor; Ultra Lite is used"
+        t "Network" 'nmcli -t -f STATE general | grep -q connected' "not connected"
+        t "Package servers reachable" 'curl -sfI -m 6 https://geo.mirror.pkgbuild.com/ '
+        t "Package signatures on" '! grep -qE "^\s*SigLevel\s*=.*(Never|TrustAll)" /etc/pacman.conf'
+        t "Free space on / above 1 GB" '[ $(df -Pk / | awk "NR==2{print \$4}") -gt 1048576 ]'
+    fi
+    if want graphics; then h "Graphics"
+        declare -A f; while IFS='=' read -r k v; do f[$k]=$v; done < <(/usr/lib/sputnik/hw-profile)
+        i "Renderer" "${f[renderer]:-unknown}"; i "Machine" "${f[virt]/none/physical computer}"; i "Recommended profile" "${f[recommended]} (${f[why]})"
+        i "Driver" "$(basename "$(readlink -f /sys/class/drm/card*/device/driver 2>/dev/null | head -1)")"
+        t "A graphics device exists" 'ls /dev/dri/card*'
+        t "3D acceleration" '[ "'"${f[software]}"'" = 0 ]' "VMware: switch on 'Accelerate 3D graphics' in the VM's display settings"
+        if [ "${f[virt]}" = vmware ]; then t "Frame pacing (simulated vblank)" '[ "$(vmware-rpctool "info-get guestinfo.vmwgfx.vkms_enable" 2>/dev/null)" = TRUE ]' "animations will lag; restart the computer once"; fi
+        t "Display answers" 'hyprctl monitors | grep -q Monitor'; i "Display" "$(hyprctl monitors 2>/dev/null | sed -n 2p | xargs)"
+    fi
+    if want performance; then h "Performance (measured now, 3 seconds)"
+        local c0 c1 q0 q1 pq ph; pq=$(pgrep -o -x quickshell); ph=$(pgrep -x Hyprland)
+        tick() { awk '{print $14+$15}' "/proc/$1/stat" 2>/dev/null || echo 0; }
+        read -r _ u n s id w q fi _ < /proc/stat; c0=$((u+n+s+q+fi)); local t0=$((c0+id+w)); q0=$(tick "$pq"); local h0; h0=$(tick "$ph"); sleep 3
+        read -r _ u n s id w q fi _ < /proc/stat; c1=$((u+n+s+q+fi)); local t1=$((c1+id+w)); q1=$(tick "$pq"); local h1; h1=$(tick "$ph")
+        local cpu=$(( (c1-c0)*1000 / (t1-t0) )); i "Processor in use" "$((cpu/10)).$((cpu%10)) %"; i "Desktop shell" "$(( (q1-q0)/3 )) % of one core"; i "Compositor" "$(( (h1-h0)/3 )) % of one core"
+        i "Memory" "$(free -m | awk 'NR==2{printf "%d of %d MB used", $3,$2}')"; i "Swap" "$(free -m | awk 'NR==3{printf "%d of %d MB used", $3,$2}')"
+        t "Memory is not short" '[ $(awk "/MemAvailable/{print int(\$2/1024)}" /proc/meminfo) -gt 250 ]' "close some programs"
+        t "Idle processor use is low" '[ '$cpu' -lt 150 ]' "something is working; see: sputnik inspect"
+    fi
+    if want storage; then h "Storage"
+        df -hP -x tmpfs -x devtmpfs -x efivarfs -x squashfs | grep -v /run/archiso | awk 'NR>1{printf "  · %s: %s free of %s (%s used)\n",$6,$4,$2,$5}'
+        i "Package cache" "$(du -sh /var/cache/pacman/pkg 2>/dev/null | cut -f1)"; i "Can be cleaned" "$(/usr/lib/sputnik/cleanup scan)"
+        t "Free space on / above 1 GB" '[ $(df -Pk / | awk "NR==2{print \$4}") -gt 1048576 ]' "run: sputnik clean"
+    fi
+    if want fonts; then h "Fonts"
+        for x in Inter "Noto Sans" "Noto Sans Arabic" "IBM Plex Sans Arabic" "JetBrains Mono" "Sputnik Symbols" "Noto Color Emoji"; do t "$x" "fc-list : family | grep -qiF '$x'"; done
+        i "Arabic letters use" "$(fc-match -f '%{family[0]}' 'Inter:charset=0639')"
+    fi
+    if want locale; then h "Language"
+        i "System" "${LANG:-not set}"; i "Interface" "$(sed -n 's/.*"lang": *"\([a-z]*\)".*/\1/p' "$cfg/settings.json" 2>/dev/null | head -1 | sed 's/^$/from the system/')"
+        t "Arabic translation is installed" '[ -s /usr/share/sputnik/i18n/sputnik_ar.qm ]'
+        t "Translation module is installed" '[ -e /usr/lib/qt6/qml/Sputnik/Native/libsputniknative.so ] && ! ldd /usr/lib/qt6/qml/Sputnik/Native/libsputniknative.so | grep -q "not found"'
+        t "English and Arabic system locales" 'locale -a | grep -qi en_US.utf8 && locale -a | grep -qi ar_BH.utf8' "run: sudo locale-gen"
+    fi
+    if want applications; then h "Applications"
+        while IFS='|' read -r n c; do t "$n" "command -v $c"; done <<< $'Browser|firefox\nFile manager|thunar\nTerminal|xfce4-terminal\nText editor|mousepad\nImage viewer|ristretto\nMedia player|mpv\nCalculator|galculator\nDownload engine|aria2c\nScreenshots|grim'
+        for a in settings mission downloads software welcome installer constellations reality; do t "Sputnik $a" "[ -s /usr/share/sputnik/shell/app-$a.qml ]"; done
+        local miss=; for d in /usr/share/applications/*.desktop; do x=$(sed -n 's/^Exec=\([^ ]*\).*/\1/p' "$d" | head -1); [ -z "$x" ] || command -v "$x" >/dev/null || miss="$miss $(basename "$d")"; done
+        t "Every menu entry starts a program that exists" '[ -z "'"$miss"'" ]' "broken:$miss"
+    fi
+    echo; [ $bad -eq 0 ] && echo " Everything looks fine." || echo " $bad to look at."; return $bad
+}
+inspect() {
+    echo; echo " ${B}Programs and desktop parts${N}"; /usr/lib/sputnik/inspect | awk -F'\t' -v d="$D" -v n="$N" -v b="$B" '$1=="app"{printf "  %-28s %8.1f MB  %3d %%\n",$2,$3/1024,$4} $1=="svc"{if(!s++)printf "\n %sSystem services%s\n",b,n; printf "  %-28s %8.1f MB\n",$2,$3/1048576} $1=="boot"{if(!o++)printf "\n %sSlowest parts of the start%s\n",b,n; printf "  %-28s %s\n",$3,$2}'; echo
+}
+memory() {
+    declare -A v; while IFS='=' read -r k x; do v[$k]=$x; done < <(/usr/lib/sputnik/memory)
+    r() { awk -v l="$1" -v x="$2" -v n="$3" -v d="$D" -v e="$N" 'BEGIN{printf "  %-26s %8.0f MB   %s%s%s\n",l,x/1024,d,n,e}'; }
+    echo; echo " ${B}In use${N}"; r "Total in use" "${v[used]}" "of $((v[total]/1024)) MB"
+    r "Programs" "${v[programs]}"; r "Shared and graphics" "${v[shared]}"; r "System" "${v[system]}"
+    [ "${v[live]}" -gt 0 ] && r "Files of the live session" "${v[live]}" "$((v[livedata]/1024)) MB of files, kept in memory until you install Sputnik"
+    [ "${v[swapped]}" -gt 0 ] && r "Compressed memory" "${v[swapram]}" "holds $((v[swapped]/1024)) MB"
+    echo; echo " ${B}Not in use${N}"; r "Available" "${v[available]}" "for programs, at once"; r "  of that: file cache" "${v[cache]}" "given back when needed"; echo
+}
+setting() { # key json-value
+    mkdir -p "$cfg"; local f=$cfg/settings.json; [ -s "$f" ] || echo '{}' > "$f"
+    if grep -q "\"$1\":" "$f"; then sed -i "s/\"$1\": *\"[^\"]*\"/\"$1\": \"$2\"/" "$f"; else sed -i "0,/{/s//{\"$1\": \"$2\",/; s/,}/}/; s/, *}/}/" "$f"; fi
+}
+monitor() {
+    local a b rx tx; trap 'tput cnorm 2>/dev/null; echo; exit 0' INT; tput civis 2>/dev/null
+    bar() { local n=$(( $1 * 30 / 100 )); printf "${R}%${n}s${N}${D}%$((30-n))s${N}" "" "" | sed "s/ /━/g"; }
+    read -r _ u n s i w q f _ < /proc/stat; a=$((u+n+s+q+f)) b=$((i+w)); read -r rx tx < <(awk 'NR>2&&$1!="lo:"{r+=$2;t+=$10}END{print r,t}' /proc/net/dev)
+    clear; while :; do sleep 1
+        read -r _ u n s i w q f _ < /proc/stat; local a2=$((u+n+s+q+f)) b2=$((i+w)); local c=$(( (a2-a)*100 / ((a2-a)+(b2-b)+1) )); a=$a2 b=$b2
+        local r2 t2; read -r r2 t2 < <(awk 'NR>2&&$1!="lo:"{r+=$2;t+=$10}END{print r,t}' /proc/net/dev)
+        local m; m=$(awk '/MemTotal/{t=$2}/MemAvailable/{v=$2}END{printf "%d %.2f %.1f",(t-v)*100/t,(t-v)/1048576,t/1048576}' /proc/meminfo); set -- $m
+        printf '\e[H\n  %sSputnik monitor%s  %sCtrl+C to stop%s\e[K\n\n  Processor  %s %3d %%\e[K\n  Memory     %s %3d %%  %s of %s GB\e[K\n  Network    ↓ %s/s   ↑ %s/s\e[K\n\n' "$B" "$N" "$D" "$N" "$(bar $c)" $c "$(bar $1)" $1 $2 $3 "$(numfmt --to=iec $((r2-rx)))" "$(numfmt --to=iec $((t2-tx)))"
+        rx=$r2 tx=$t2; ps -eo pid,pcpu,rss,comm --sort=-pcpu --no-headers | head -8 | awk '{printf "  %7d  %5.1f %%  %7.1f MB  %s\033[K\n",$1,$2,$3/1024,$4}'
+    done
+}
+case ${1:-help} in
+    help|-h|--help) help ;;
+    info) if [ "$2" = --short ]; then echo "${R}★${N} ${B}Sputnik OS${N} ${D}$(uname -r) · type 'sputnik help'${N}"; else info; fi ;;
+    doctor) case ${2:-} in "") doctor ;; --graphics|--desktop|--performance|--storage|--fonts|--locale|--applications|--all) doctor "${2#--}" ;; *) die "doctor [--graphics|--desktop|--performance|--storage|--fonts|--locale|--applications|--all]" ;; esac ;;
+    inspect) inspect ;;
+    memory) memory ;;
+    clean) echo "Freed $(/usr/lib/sputnik/cleanup clean)" ;;
+    profile) case ${2:-} in auto|full|balanced|ultra) setting profile "$2"; echo "Performance profile: $2" ;; "") /usr/lib/sputnik/hw-profile | sed -n 's/^recommended=/Recommended: /p'; sed -n 's/.*"profile": *"\([a-z]*\)".*/Chosen: \1/p' "$cfg/settings.json" 2>/dev/null ;; *) die "profile auto|full|balanced|ultra" ;; esac ;;
+    language) case ${2:-} in en|ar) setting lang "$2"; echo "Interface language: $2" ;; *) die "language en|ar" ;; esac ;;
+    recover) mkdir -p "$cfg"; b=$cfg/before-recovery-$(date +%Y%m%d-%H%M%S); mkdir -p "$b"; for x in settings.json hypr.lua shell; do [ -e "$cfg/$x" ] && mv "$cfg/$x" "$b/"; done; [ -f ~/.config/hypr/hyprland.lua ] && cp ~/.config/hypr/hyprland.lua "$b/" && cp /etc/skel/.config/hypr/hyprland.lua ~/.config/hypr/hyprland.lua
+        l=$(sed -n 's/.*"lang": *"\([a-z]*\)".*/\1/p' "$b/settings.json" 2>/dev/null | head -1); printf '{"firstRunDone": true%s}\n' "${l:+, \"lang\": \"$l\"}" > "$cfg/settings.json"
+        systemctl --user reset-failed sputnik-shell 2>/dev/null; systemctl --user stop sputnik-shell-safe 2>/dev/null; systemctl --user restart sputnik-shell; hyprctl reload >/dev/null 2>&1; notify-send -a "Sputnik" "Desktop restored" "Your previous settings are in ${b/#$HOME/\~}" 2>/dev/null; echo "The default desktop is back. Your previous settings are in ${b/#$HOME/\~}" ;;
+    update) [ -d /run/archiso ] && die "this is a live session; install Sputnik first"; sudo pacman -Syu ;;
+    packages) case $2 in search) pacman -Ss -- "${@:3}" ;; info) pacman -Si -- "$3" 2>/dev/null || pacman -Qi -- "$3" ;; list) pacman -Qe ;; install) [ -n "$3" ] || die "which package?"; sudo pacman -Syu --needed -- "${@:3}" ;; remove) [ -n "$3" ] || die "which package?"; sudo pacman -Rs -- "${@:3}" ;; *) die "packages search|install|remove|info NAME, or list" ;; esac ;;
+    downloads) if [ "$2" = add ]; then sputnik-app downloads "$3" & disown; else sputnik-app downloads & disown; fi ;;
+    monitor) monitor ;;
+    theme) case ${2:-list} in list) c=$(sputnik-ipc theme current); sputnik-ipc theme list | while IFS=$'\t' read -r i n; do [ "$i" = "$c" ] && echo "${R}★${N} $i  ${D}$n${N}" || echo "  $i  ${D}$n${N}"; done ;; set) sputnik-ipc theme set "$3" ;; wallpaper) p=$(readlink -f -- "$3"); [ -f "$p" ] || die "no such file"; sputnik-ipc theme wallpaper "$p" ;; *) die "theme list|set NAME|wallpaper FILE" ;; esac ;;
+    scene) case ${2:-list} in list) sputnik-ipc desktop scenes ;; *) sputnik-ipc desktop scene "$2" ;; esac ;;
+    desktop) case $2 in
+        edit) sputnik-ipc desktop edit ;;
+        state) sputnik-ipc desktop state ;;
+        export) f=${3:-$(xdg-user-dir DOCUMENTS)/sputnik-profile-$(date +%Y%m%d-%H%M).json}; mkdir -p "$(dirname "$f")"; [ -f "$cfg/settings.json" ] || die "nothing to export yet"; cp "$cfg/settings.json" "$f" && echo "Saved to ${f/#$HOME/\~}" ;;
+        import) f=$3; [ -f "$f" ] || die "no such file"; head -c 1 "$f" | grep -q '{' && grep -q '"theme"' "$f" || die "that is not a Sputnik profile"; mkdir -p "$cfg"; [ -f "$cfg/settings.json" ] && cp "$cfg/settings.json" "$cfg/settings.backup-$(date +%Y%m%d-%H%M%S).json"; cp "$f" "$cfg/settings.json.new" && mv "$cfg/settings.json.new" "$cfg/settings.json" && echo "Profile applied" ;;
+        reset) mkdir -p "$cfg"; [ -f "$cfg/settings.json" ] && mv "$cfg/settings.json" "$cfg/settings.backup-$(date +%Y%m%d-%H%M%S).json"; rm -f "$cfg/hypr.lua"; systemctl --user restart sputnik-shell; hyprctl reload >/dev/null; echo "Defaults restored. Your old settings are in ${cfg/#$HOME/\~}" ;;
+        *) die "desktop edit|state|export|import|reset" ;; esac ;;
+    snapshot) case ${2:-list} in list) sputnik-timemachine list ;; create) sudo sputnik-timemachine create "${3:-Manual}" ;; *) die "snapshot list|create NOTE" ;; esac ;;
+    repair)
+        echo "Refreshing fonts and icons…"; fc-cache -f 2>/dev/null
+        echo "Checking settings…"; f=$cfg/settings.json; if [ -s "$f" ] && ! tail -c 3 "$f" | grep -q '}'; then mv "$f" "$f.broken"; echo "  the settings file was damaged; defaults are used"; fi
+        echo "Restarting the Orbit shell…"; systemctl --user reset-failed sputnik-shell 2>/dev/null; systemctl --user stop sputnik-shell-safe 2>/dev/null; systemctl --user restart sputnik-shell; hyprctl reload >/dev/null 2>&1; sleep 3; echo; doctor ;;
+    *) echo "sputnik: unknown command '$1'" >&2; help; exit 2 ;;
+esac

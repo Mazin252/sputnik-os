@@ -1,0 +1,10 @@
+#!/bin/bash
+# local diagnostics; lines that look like they hold secrets are dropped
+clean() { grep -viE 'passw|secret|token|credential|psk=' | cut -c1-400; }
+case ${1:-errors} in
+    errors) journalctl -b -p err --no-pager -o short -n 120 2>/dev/null | clean ;;
+    crashes) command -v coredumpctl >/dev/null && coredumpctl list --no-pager -n 40 2>/dev/null || echo "No crash list on this system." ;;
+    installs) grep -E '\[ALPM\] (installed|removed)' /var/log/pacman.log 2>/dev/null | tail -150 | tac ;;
+    updates) grep -E '\[ALPM\] upgraded|starting full system upgrade' /var/log/pacman.log 2>/dev/null | tail -150 | tac ;;
+    desktop) journalctl --user -b -u sputnik-shell --no-pager -o cat -n 120 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | clean ;;
+esac

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Install Sputnik OS
+Name[ar]=تثبيت Sputnik OS
+Comment=Install Sputnik on this computer
+Exec=sputnik-app installer
+TryExec=/usr/lib/sputnik-live/live-setup
+Icon=sputnik-installer
+Categories=System;
+StartupWMClass=org.sputnik.installer

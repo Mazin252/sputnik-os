@@ -1,0 +1,20 @@
+#!/bin/bash
+# pick-file image|folder|any : asks through the desktop portal, prints the chosen path
+python_free_portal() {
+    local multi dir filter=""
+    [ "$1" = folder ] && dir='"directory": <true>,'
+    [ "$1" = image ] && filter='"filters": <[("Pictures", [(uint32 1, "image/*")])]>,'
+    local token="s$RANDOM$RANDOM" sender
+    coproc MON { exec gdbus monitor --session --dest org.freedesktop.portal.Desktop 2>/dev/null; }
+    sleep 0.2
+    gdbus call --session --dest org.freedesktop.portal.Desktop --object-path /org/freedesktop/portal/desktop \
+        --method org.freedesktop.portal.FileChooser.OpenFile "" "Choose" "{$dir $filter \"handle_token\": <\"$token\">}" >/dev/null || { kill "$MON_PID"; return 1; }
+    while IFS= read -r -t 600 -u "${MON[0]}" line; do
+        case $line in *"$token"*Response*)
+            printf '%s\n' "$line" | grep -o "file://[^'\"]*" | head -1 | sed 's|^file://||' | while IFS= read -r p; do printf '%b\n' "${p//%/\\x}"; done
+            break ;;
+        esac
+    done
+    kill "$MON_PID" 2>/dev/null
+}
+python_free_portal "${1:-any}"

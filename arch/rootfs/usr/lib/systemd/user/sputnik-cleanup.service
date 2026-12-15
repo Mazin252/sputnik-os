@@ -1,0 +1,8 @@
+[Unit]
+Description=Remove old thumbnails and temporary files
+
+[Service]
+Type=oneshot
+Nice=19
+IOSchedulingClass=idle
+ExecStart=/usr/lib/sputnik/cleanup user

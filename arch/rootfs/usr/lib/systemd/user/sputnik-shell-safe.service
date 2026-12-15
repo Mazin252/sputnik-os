@@ -1,0 +1,10 @@
+[Unit]
+Description=Sputnik safe desktop (used when the Orbit shell keeps failing)
+PartOf=sputnik-session.target
+Conflicts=sputnik-shell.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/quickshell -p /usr/share/sputnik/shell/safe.qml
+Restart=on-failure
+RestartSec=2

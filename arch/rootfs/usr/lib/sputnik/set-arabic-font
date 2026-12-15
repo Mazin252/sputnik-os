@@ -1,0 +1,10 @@
+#!/bin/bash
+# Makes $1 the font for Arabic letters in every program of this user.
+case $1 in "Noto Sans Arabic"|"IBM Plex Sans Arabic") ;; *) exit 2 ;; esac
+d=${XDG_CONFIG_HOME:-$HOME/.config}/fontconfig/conf.d; mkdir -p "$d"
+cat > "$d/50-sputnik-arabic.conf" <<X
+<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+<fontconfig><match target="pattern"><test compare="contains" name="lang"><string>ar</string></test><edit name="family" mode="prepend" binding="strong"><string>$1</string></edit></match>
+<match target="pattern"><test name="family"><string>Inter</string></test><edit name="family" mode="append" binding="strong"><string>$1</string></edit></match></fontconfig>
+X
+fc-cache -f >/dev/null 2>&1

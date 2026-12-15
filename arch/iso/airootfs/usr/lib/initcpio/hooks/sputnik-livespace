@@ -1,0 +1,27 @@
+#!/usr/bin/ash
+# Live session: everything written (programs installed, browser cache, downloads) stays in memory until shutdown. By default that
+# is a tmpfs, which keeps each byte as it is and counts as used memory. Here it is a compressed zram disk instead: it takes a
+# fraction of the space, gives memory back when files are deleted, and what is read from it is ordinary cache that can be dropped.
+# Runs after the "archiso" hook, which reads the same settings. sputnik.livespace=tmpfs goes back to the old way.
+run_hook() {
+    [ -z "${cow_device}" ] || return 0                  # a persistent partition was asked for
+    [ "$(getarg 'sputnik.livespace' 'zram')" = zram ] || return 0
+    local i b dev kb
+    modprobe zram 2>/dev/null
+    # zram0 belongs to the compressed swap (zram-generator), so always take a new one
+    [ -r /sys/class/zram-control/hot_add ] && i="$(cat /sys/class/zram-control/hot_add)" || return 0
+    b=/sys/block/zram${i}; dev=/dev/zram${i}
+    kb="$(awk '$1 == "MemTotal:" { print $2 }' /proc/meminfo)"
+    case "${cow_spacesize}" in
+        *%) kb=$((kb * ${cow_spacesize%\%} / 100)) ;;
+        *) kb=$((kb / 2)) ;;
+    esac
+    echo zstd > "${b}/comp_algorithm" 2>/dev/null
+    for _ in 1 2 3 4 5 6 7 8 9 10; do [ -b "${dev}" ] && break; sleep 0.1; done
+    if echo "${kb}K" > "${b}/disksize" && mke2fs -q -F -t ext4 -O '^has_journal' -m 0 -i 8192 -E nodiscard,lazy_itable_init=1 -L sputnik-live "${dev}" >/dev/null 2>&1; then
+        cow_device="${dev}"
+        cow_flags='noatime,discard'
+    else
+        echo "${i}" > /sys/class/zram-control/hot_remove 2>/dev/null       # the tmpfs still works
+    fi
+}

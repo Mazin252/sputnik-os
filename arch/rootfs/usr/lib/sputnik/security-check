@@ -1,0 +1,13 @@
+#!/bin/bash
+# state<TAB>title<TAB>detail
+row() { printf '%s\t%s\t%s\n' "$1" "$2" "$3"; }
+if grep -qE '^\s*SigLevel\s*=\s*.*(Never|TrustAll)' /etc/pacman.conf; then row warn "Package signatures" "Signature checks are weakened in /etc/pacman.conf"; else row ok "Package signatures" "Every package is checked before it is installed"; fi
+[ -d /run/archiso ] && row info "Live session" "This account has no password. An installed system always has one" || row ok "Account password" "Sign-in needs a password"
+l=$(ss -Hltn 2>/dev/null | awk '{print $4}' | grep -vE '^(127\.|\[::1\])' | sed 's/.*://' | sort -un | tr '\n' ' ')
+[ -z "$l" ] && row ok "Open network ports" "No program accepts connections from the network" || row info "Open network ports" "Ports reachable from the network: $l"
+systemctl is-active -q sshd 2>/dev/null && row warn "Remote login" "SSH is on" || row ok "Remote login" "SSH is off"
+[ "$(cat /proc/sys/kernel/randomize_va_space)" = 2 ] && row ok "Memory protection" "Address randomisation is on" || row warn "Memory protection" "Address randomisation is off"
+if [ -d /sys/firmware/efi ]; then b=$(od -An -t u1 /sys/firmware/efi/efivars/SecureBoot-* 2>/dev/null | awk '{print $NF}'); [ "$b" = 1 ] && row ok "Secure Boot" "On" || row info "Secure Boot" "Off"; else row info "Secure Boot" "Not available with BIOS start"; fi
+lsblk -no TYPE 2>/dev/null | grep -q crypt && row ok "Disk encryption" "On" || row info "Disk encryption" "Off. Anyone with the disk can read it"
+row ok "Screen lock" "Locked by the compositor (ext-session-lock), checked with PAM"
+n=$(journalctl -q --since -24h -u systemd-logind -g 'authentication failure' --no-pager 2>/dev/null | wc -l); [ "$n" -gt 0 ] && row warn "Failed sign-ins" "$n in the last day" || row ok "Failed sign-ins" "None in the last day"

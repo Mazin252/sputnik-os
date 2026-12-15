@@ -1,0 +1,17 @@
+#!/bin/bash
+# Resource Inspector: what uses memory and processor time, measured now. Tab-separated: app|svc|boot
+export LC_ALL=C
+label() { case $1 in *app-settings.qml*) echo "Control Center";; *app-mission.qml*) echo "Mission Control";; *app-downloads.qml*) echo "Download Station";; *app-software.qml*) echo "Software";; *app-welcome.qml*) echo "Welcome";; *app-*.qml*) echo "Sputnik app";; *shell.qml*) echo "Desktop shell (Orbit)";; *) echo "";; esac; }
+declare -A mem cpu
+read -r hz < <(getconf CLK_TCK)
+snap() { for d in /proc/[0-9]*; do [ -O "$d" ] && read -r line < "$d/stat" 2>/dev/null && { p=${d#/proc/}; r=${line##*) }; set -- $r; echo "$p $(( ${12} + ${13} ))"; }; done; }
+declare -A t0; while read -r p t; do t0[$p]=$t; done < <(snap); sleep 1
+while read -r p t; do
+    c=$({ tr '\0' ' ' < /proc/$p/cmdline; } 2>/dev/null); n=$(cat /proc/$p/comm 2>/dev/null) || continue
+    [ -n "$c" ] || continue
+    k=$n; [ "$n" = quickshell ] && k=$(label "$c"); [[ $n == "Isolated Web Co" || $n == "Web Content" || $n == "WebExtensions" || $n == "Socket Process" || $n == "Privileged Cont" || $n == "RDD Process" ]] && k=firefox
+    m=$(awk '/^Pss:/{print $2}' /proc/$p/smaps_rollup 2>/dev/null); mem[$k]=$(( ${mem[$k]:-0} + ${m:-0} )); d=$(( t - ${t0[$p]:-$t} )); cpu[$k]=$(( ${cpu[$k]:-0} + d * 100 / hz ))
+done < <(snap)
+for k in "${!mem[@]}"; do printf 'app\t%s\t%s\t%s\n' "${k:-quickshell}" "${mem[$k]}" "${cpu[$k]}"; done | sort -t$'\t' -k3 -rn | head -14
+for u in $(systemctl list-units --type=service --state=running --no-legend --plain | awk '{print $1}'); do m=$(systemctl show -p MemoryCurrent --value "$u"); [[ $m =~ ^[0-9]+$ ]] && printf 'svc\t%s\t%s\n' "${u%.service}" "$m"; done | sort -t$'\t' -k3 -rn | head -8
+systemd-analyze blame --no-pager 2>/dev/null | head -8 | awk '{n=$NF; $NF=""; sub(/ +$/,""); printf "boot\t%s\t%s\n",$0,n}'

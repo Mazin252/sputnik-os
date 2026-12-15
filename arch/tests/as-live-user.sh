@@ -1,0 +1,1 @@
+U=1000; exec runuser -u live -- env XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=$(basename $(ls -d /run/user/1000/wayland-? | head -1)) HYPRLAND_INSTANCE_SIGNATURE=$(ls -t /run/user/1000/hypr | head -1) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus HOME=/home/live "$@"

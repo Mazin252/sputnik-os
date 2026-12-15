@@ -1,0 +1,7 @@
+#!/bin/bash
+# find-files TEXT [f|d] [FOLDER...]: bounded search, newest matches first, at most 1.5 s. Only what the user may read; hidden files
+# and folders are skipped unless SPUTNIK_HIDDEN=1. Nothing is indexed and nothing runs when nobody is searching.
+q=${1//[\*\?\[\]\\]/}; kind=${2:-f}; shift; shift
+[ $# -gt 0 ] || set -- "$HOME"
+hide=(-not -path '*/.*'); [ "${SPUTNIK_HIDDEN:-0}" = 1 ] && hide=(-not -path '*/.cache/*')
+timeout 1.5 find "$@" -maxdepth 6 "${hide[@]}" -type "$kind" -iname "*$q*" -printf '%T@ %p\n' 2>/dev/null | sort -rn | awk '!s[$0]++' | head -12 | cut -d' ' -f2-

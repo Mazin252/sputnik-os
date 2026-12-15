@@ -1,0 +1,14 @@
+#!/bin/bash
+# Sputnik login screen: a minimal Hyprland running the Quickshell greeter. Text login if graphics do not work.
+export XDG_SESSION_TYPE=wayland QT_QPA_PLATFORM=wayland
+: "${XDG_RUNTIME_DIR:=/tmp/greeter-$(id -u)}"; export XDG_RUNTIME_DIR; mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+export HOME=$XDG_RUNTIME_DIR/greeter; mkdir -p "$HOME"
+export XDG_CACHE_HOME=$HOME/.cache XDG_CONFIG_HOME=$HOME/.config XDG_DATA_HOME=$HOME/.local/share XDG_STATE_HOME=$HOME/.local/state
+mkdir -p "$XDG_CACHE_HOME/sputnik" "$XDG_CONFIG_HOME/sputnik" "$XDG_DATA_HOME/sputnik"
+export XCURSOR_THEME=Adwaita XCURSOR_SIZE=24 QS_ICON_THEME=Sputnik QS_APP_ID=org.sputnik.greeter
+. /usr/lib/sputnik/gfx-env
+start=$SECONDS
+hyprland /usr/share/sputnik/hypr/greeter.lua 2>&1 | systemd-cat -t sputnik-greeter
+# a login screen that died at once would lock people out: fall back to a plain text login
+[ $((SECONDS - start)) -lt 8 ] && [ ! -e "$XDG_RUNTIME_DIR/greeter-done" ] && exec agreety --cmd /usr/bin/sputnik-session
+exit 0

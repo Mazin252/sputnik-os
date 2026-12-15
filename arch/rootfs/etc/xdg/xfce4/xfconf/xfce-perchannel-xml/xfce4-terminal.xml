@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Sputnik terminal defaults. Since 1.1 xfce4-terminal keeps its settings under kebab-case names (/color-background,
+     not the old terminalrc ColorBackground). Sputnik terminal defaults (the same night palette the terminal had in 0.6). Your own changes go to
+     ~/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-terminal.xml through the terminal's Preferences. -->
+<channel name="xfce4-terminal" version="1.0">
+  <property name="font-use-system" type="bool" value="false"/>
+  <property name="font-name" type="string" value="JetBrains Mono 11"/>
+  <property name="misc-menubar-default" type="bool" value="false"/>
+  <property name="misc-toolbar-default" type="bool" value="false"/>
+  <property name="misc-borders-default" type="bool" value="true"/>
+  <property name="misc-default-geometry" type="string" value="100x28"/>
+  <property name="misc-cursor-shape" type="string" value="TERMINAL_CURSOR_SHAPE_IBEAM"/>
+  <property name="misc-cursor-blinks" type="bool" value="true"/>
+  <property name="misc-confirm-close" type="bool" value="false"/>
+  <property name="scrolling-lines" type="uint" value="8000"/>
+  <property name="scrolling-bar" type="string" value="TERMINAL_SCROLLBAR_NONE"/>
+  <property name="background-mode" type="string" value="TERMINAL_BACKGROUND_TRANSPARENT"/>
+  <property name="background-darkness" type="double" value="0.80"/>
+  <property name="color-foreground" type="string" value="#e6edfa"/>
+  <property name="color-background" type="string" value="#0b1526"/>
+  <property name="color-cursor-use-default" type="bool" value="false"/>
+  <property name="color-cursor" type="string" value="#ff6b7c"/>
+  <property name="color-cursor-foreground" type="string" value="#0b1526"/>
+  <property name="color-selection-use-default" type="bool" value="false"/>
+  <property name="color-selection" type="string" value="#ffffff"/>
+  <property name="color-selection-background" type="string" value="#2f4a78"/>
+  <property name="color-bold-use-default" type="bool" value="true"/>
+  <property name="color-palette" type="string" value="#1b2942;#ff5a6e;#4fd69c;#f6c565;#6aa8ff;#c792ff;#58d3e6;#d4ddee;#3a4c6e;#ff8090;#7ce8b8;#ffd88a;#93c0ff;#dab4ff;#86e6f3;#ffffff"/>
+</channel>

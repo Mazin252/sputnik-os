@@ -1,0 +1,19 @@
+#!/bin/bash
+# Where the memory is, in KiB, key=value. Cache is counted apart: Linux fills free memory with files it has read and gives that
+# back the moment a program asks, so it is not "used".
+declare -A m; while read -r k v _; do m[${k%:}]=$v; done < /proc/meminfo
+zused() { local z; z=$(cut -d' ' -f3- "/sys/block/$1/mm_stat" 2>/dev/null | awk '{print int($1/1024)}'); echo "${z:-0}"; }       # real memory behind a zram disk
+swapz=0; live=0; livedata=0
+while read -r dev _; do case $dev in /dev/zram*) swapz=$((swapz + $(zused "${dev#/dev/}")));; esac; done < /proc/swaps
+while read -r dev at type _; do
+    case $at in
+        /run/archiso/cowspace) livedata=$(df -Pk "$at" | awk 'NR==2{print $3}'); case $dev in /dev/zram*) live=$(zused "${dev#/dev/}");; *) live=$livedata;; esac; cowtype=$type ;;
+        /run/archiso/copytoram) copy=$(df -Pk "$at" | awk 'NR==2{print $3}') ;;
+    esac
+done < /proc/mounts
+copy=${copy:-0}; shm=${m[Shmem]}; [ "${cowtype:-}" = tmpfs ] && shm=$((shm - live)); shm=$((shm - copy)); [ $shm -lt 0 ] && shm=0
+shm=$((shm + ${m[GPUActive]:-0}))        # graphics buffers belong to no process
+used=$((m[MemTotal] - m[MemAvailable])); prog=${m[AnonPages]}
+sys=$((used - prog - shm - live - copy - swapz)); [ $sys -lt 0 ] && sys=0
+printf '%s=%s\n' total "${m[MemTotal]}" used $used available "${m[MemAvailable]}" programs "$prog" shared $shm system $sys \
+    live $((live + copy)) livedata $((livedata + copy)) swapped $((m[SwapTotal] - m[SwapFree])) swapram $swapz cache $((m[MemAvailable] - m[MemFree])) free "${m[MemFree]}"

@@ -1,0 +1,134 @@
+# Sputnik Zero Gravity boot splash (Plymouth script plugin). Sprites: assets/gen/boot_zero_gravity.py, drawn for 1080p.
+# Black, star, glow, orbits, travelling light, name, loading line, moonlit lake. Nothing waits for it: Plymouth is stopped the
+# moment the login screen or desktop is ready. Only small sprites move (no rotation, no scaling per frame) so it is cheap.
+
+W = Window.GetWidth();
+H = Window.GetHeight();
+S = H / 1080;
+CX = W / 2;
+CY = H * 0.40;
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+PI = 3.14159265;
+
+fun load(name) {
+    img = Image(name);
+    return img.Scale(Math.Int(img.GetWidth() * S), Math.Int(img.GetHeight() * S));
+}
+fun put(img, x, y, z) {
+    s = Sprite(img);
+    s.SetPosition(Math.Int(x - img.GetWidth() / 2), Math.Int(y - img.GetHeight() / 2), z);
+    s.SetOpacity(0);
+    return s;
+}
+
+bg_img = Image("background.png").Scale(W, H);
+bg = Sprite(bg_img);
+bg.SetPosition(0, 0, -100);
+bg.SetOpacity(0);
+
+halo_src = Image("halo.png");
+halo_img = halo_src.Scale(Math.Int(620 * S), Math.Int(620 * S));
+halo = put(halo_img, CX, CY, 4);
+for (i = 1; i <= 3; i++) { ring_img[i] = load("ring" + i + ".png"); ring[i] = put(ring_img[i], CX, CY, 5); }
+
+star_src = Image("star.png");
+STAR = Math.Int(220 * S);
+star_img = star_src.Scale(STAR, STAR);
+# the star grows in eight prepared steps instead of being scaled on every frame
+for (i = 0; i < 8; i++) { p = Math.Int(STAR * (0.10 + 0.90 * i / 7)); step_img[i] = star_src.Scale(p, p); }
+star = put(step_img[0], CX, CY, 10);
+global.step = 0;
+
+spark_img = load("spark.png");
+spark1 = put(spark_img, CX, CY, 8);
+spark2 = put(spark_img, CX, CY, 8);
+
+word_img = load("wordmark.png");
+word = put(word_img, CX, CY + 330 * S, 12);
+sub_img = load("subtitle.png");
+sub = put(sub_img, CX, CY + 388 * S, 12);
+
+TY = CY + 478 * S;
+track_img = load("track.png");
+track = put(track_img, CX, TY, 12);
+glow_img = load("fill.png");
+glow = put(glow_img, CX, TY, 13);
+TRACK_L = CX - track_img.GetWidth() / 2;
+RUN = track_img.GetWidth() - glow_img.GetWidth();
+
+mode = Plymouth.GetMode();
+ending = 0;
+if (mode == "shutdown") { status_img = load("status_shutdown.png"); ending = 1; }
+if (mode == "reboot") { status_img = load("status_reboot.png"); ending = 1; }
+if (ending == 1) status = put(status_img, CX, CY + 440 * S, 12);
+
+global.t = 0;
+fun clamp01(x) { if (x < 0) return 0; if (x > 1) return 1; return x; }
+fun ease(x) { x = clamp01(x); return 1 - (1 - x) * (1 - x) * (1 - x); }
+# point on an orbit: radii rx, ry, tilt
+fun orbit(spr, img, rx, ry, tilt, a) {
+    x = rx * Math.Cos(a);
+    y = ry * Math.Sin(a);
+    spr.SetX(Math.Int(CX + (x * Math.Cos(tilt) - y * Math.Sin(tilt)) * S - img.GetWidth() / 2));
+    spr.SetY(Math.Int(CY + (x * Math.Sin(tilt) + y * Math.Cos(tilt)) * S - img.GetHeight() / 2));
+}
+
+fun refresh() {
+    global.t += 1 / 50;                                   # about 50 calls a second
+    t = global.t;
+    if (ending == 1) t = t + 10;
+
+    i = Math.Int(clamp01((t - 0.15) / 0.75) * 7);
+    if (i != global.step) {
+        global.step = i;
+        star.SetImage(step_img[i]);
+        star.SetPosition(Math.Int(CX - step_img[i].GetWidth() / 2), Math.Int(CY - step_img[i].GetHeight() / 2), 10);
+    }
+    star.SetOpacity(clamp01((t - 0.05) / 0.35));
+    halo.SetOpacity(ease((t - 0.5) / 0.9) * (0.86 + 0.14 * Math.Sin(t * 2.2)));
+    ring[1].SetOpacity(ease((t - 0.8) / 0.6));
+    ring[2].SetOpacity(ease((t - 1.0) / 0.6));
+    ring[3].SetOpacity(0.7 * ease((t - 1.2) / 0.6));
+    o = ease((t - 1.1) / 0.5);
+    spark1.SetOpacity(o);
+    spark2.SetOpacity(0.8 * o);
+    orbit(spark1, spark_img, 236, 92, -0.38, t * 1.9);
+    orbit(spark2, spark_img, 290, 132, 0.30, 2.4 - t * 1.3);
+
+    word.SetOpacity(ease((t - 1.5) / 0.5));
+    sub.SetOpacity(ease((t - 1.8) / 0.5));
+    if (ending == 1) {
+        status.SetOpacity(0.9);
+    } else {
+        q = ease((t - 2.1) / 0.4);
+        track.SetOpacity(q);
+        glow.SetOpacity(q);
+        glow.SetX(Math.Int(TRACK_L + RUN * (0.5 - 0.5 * Math.Cos(t * 2.6))));
+        if (t > 2.6 && t < 4.6) bg.SetOpacity(ease((t - 2.6) / 1.8));
+    }
+}
+Plymouth.SetRefreshFunction(refresh);
+
+# --- disk-encryption password ---------------------------------------------------------------------
+fun display_normal() {
+    if (global.prompt) { global.prompt.SetOpacity(0); global.bullets.SetOpacity(0); }
+}
+fun display_password(prompt, bullets) {
+    txt = Image.Text(prompt, 0.94, 0.96, 0.98);
+    global.prompt = Sprite(txt);
+    global.prompt.SetPosition(CX - txt.GetWidth() / 2, 960 * S, 20);
+    b = "";
+    for (i = 0; i < bullets; i++) b += "*";
+    bt = Image.Text(b, 1, 0.3, 0.4);
+    global.bullets = Sprite(bt);
+    global.bullets.SetPosition(CX - bt.GetWidth() / 2, 960 * S + txt.GetHeight() + 8, 20);
+}
+Plymouth.SetDisplayNormalFunction(display_normal);
+Plymouth.SetDisplayPasswordFunction(display_password);
+fun message(text) {
+    m = Image.Text(text, 0.63, 0.68, 0.76);
+    global.msg = Sprite(m);
+    global.msg.SetPosition(CX - m.GetWidth() / 2, H - 60 * S, 20);
+}
+Plymouth.SetMessageFunction(message);

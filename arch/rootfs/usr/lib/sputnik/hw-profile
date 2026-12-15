@@ -1,0 +1,18 @@
+#!/bin/bash
+# Describes the graphics hardware and recommends a performance profile. key=value lines; changes nothing.
+mem=$(awk '/MemTotal/{print int($2/1024)}' /proc/meminfo); cores=$(nproc); virt=$(systemd-detect-virt 2>/dev/null)
+log=$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/hyprland.log
+r=$(grep -hoE '\]: Renderer: .*' "$log" 2>/dev/null | grep -vE 'Using|failed' | head -1 | sed 's/.*Renderer: *//')
+soft=0
+[ "${SPUTNIK_SOFTWARE:-}" = 1 ] || [ -n "${LIBGL_ALWAYS_SOFTWARE:-}" ] && soft=1
+grep -qiE 'llvmpipe|softpipe|swrast' <<< "$r" && soft=1
+old=0; grep -qiE 'HD Graphics( [2-6][0-9]{2,3})?( |$|\()|GMA|Radeon HD [2-6]|R600|RV[67]|nv[0-9a-f]{2}( |$)' <<< "$r" && old=1
+if grep -qw sputnik.graphics=safe /proc/cmdline; then p=safe; why="started in safe graphics mode"
+elif [ $soft = 1 ]; then p=ultra; why="no graphics acceleration"
+elif [ "$mem" -lt 2400 ]; then p=ultra; why="less than 2.5 GB of memory"
+elif [ "$mem" -lt 3400 ]; then p=balanced; why="less than 3.5 GB of memory"
+elif [ -n "$virt" ] && [ "$virt" != none ]; then p=balanced; why="virtual machine ($virt)"
+elif [ $old = 1 ]; then p=balanced; why="older graphics chip"
+elif [ "$cores" -le 2 ]; then p=balanced; why="two processor cores"
+else p=full; why="capable graphics"; fi
+printf 'mem=%s\ncores=%s\nvirt=%s\nrenderer=%s\nsoftware=%s\nrecommended=%s\nwhy=%s\n' "$mem" "$cores" "${virt:-none}" "${r%%;*}" $soft $p "$why"

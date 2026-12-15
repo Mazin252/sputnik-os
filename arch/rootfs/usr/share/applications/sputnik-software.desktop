@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Software
+Name[ar]=مركز البرامج
+GenericName=Package manager
+Comment=Find, install, update and remove software
+Exec=sputnik-app software
+Icon=sputnik-store
+Categories=System;
+Keywords=packages;pacman;install;store;update;
+StartupWMClass=org.sputnik.software

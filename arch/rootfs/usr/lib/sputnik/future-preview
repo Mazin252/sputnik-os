@@ -1,0 +1,37 @@
+#!/bin/bash
+# future-preview install|remove|update|delete [x] : says what would happen. Changes nothing.
+export LC_ALL=C
+human() { numfmt --to=iec-i --suffix=B "${1:-0}"; }
+sum() { awk '{s+=$1} END{printf "%d", s}'; }
+case $1 in
+    install|update)
+        if [ "$1" = install ]; then args=(-S --print --print-format '%n|%v|%s|%r' -- "$2"); else args=(-Su --print --print-format '%n|%v|%s|%r'); fi
+        out=$(pacman "${args[@]}" 2>&1); rc=$?
+        list=$(printf '%s\n' "$out" | grep -E '^[^|]+\|[^|]+\|[0-9]+\|')
+        if [ $rc -ne 0 ]; then printf '%s\n' "$out" | grep -E 'error' | head -5; [[ $out == *database* ]] && echo "Load the software list first (Software, Load list)."; exit 1; fi
+        [ -z "$list" ] && { echo "Nothing would change."; exit 0; }
+        n=$(wc -l <<< "$list"); dl=$(cut -d'|' -f3 <<< "$list" | sum)
+        inst=$(cut -d'|' -f1 <<< "$list" | xargs -r pacman -Si 2>/dev/null | awk -F': ' '/^Installed Size/{split($2,a," "); m=a[2]=="GiB"?1073741824:a[2]=="MiB"?1048576:a[2]=="KiB"?1024:1; s+=a[1]*m} END{printf "%d", s}')
+        free=$(df -PB1 / | awk 'NR==2{print $4}')
+        new=0; up=0; while IFS='|' read -r p _; do pacman -Q "$p" >/dev/null 2>&1 && up=$((up+1)) || new=$((new+1)); done <<< "$list"
+        echo "Packages added: $new    updated: $up"
+        echo "To download: $(human "$dl")    size on disk: $(human "$inst")    free space: $(human "$free")"
+        [ "${inst:-0}" -gt "$free" ] && echo "NOT ENOUGH FREE SPACE"
+        grep -qE '^linux(-lts|-zen)?\|' <<< "$list" && echo "The kernel changes: restart afterwards."
+        grep -qE '^(hyprland|quickshell|qt6-base|mesa)\|' <<< "$list" && echo "The desktop changes: log out and in afterwards."
+        echo; awk -F'|' '{printf "  %-34s %s\n", $1, $2}' <<< "$list" | head -60; [ "$n" -gt 60 ] && echo "  … and $((n-60)) more" ;;
+    remove)
+        out=$(pacman -Rs --print --print-format '%n|%v|%s' -- "$2" 2>&1) || { printf '%s\n' "$out" | sed 's/^error: //' | head -8; exit 1; }
+        n=$(grep -c '|' <<< "$out"); sz=$(cut -d'|' -f1 <<< "$out" | xargs -r pacman -Qi 2>/dev/null | awk -F': ' '/^Installed Size/{split($2,a," "); m=a[2]=="GiB"?1073741824:a[2]=="MiB"?1048576:a[2]=="KiB"?1024:1; s+=a[1]*m} END{printf "%d", s}')
+        echo "Packages removed: $n    space freed: $(human "$sz")"
+        for p in sputnik-desktop hyprland quickshell linux base greetd; do grep -q "^$p|" <<< "$out" && echo "WARNING: $p is part of the system. Sputnik will not start without it."; done
+        echo; awk -F'|' '{printf "  %-34s %s\n", $1, $2}' <<< "$out"
+        c=$(pacman -Qii -- "$2" 2>/dev/null | grep -cE '\[modified\]'); [ "$c" -gt 0 ] && echo && echo "Changed settings files are kept as .pacsave: $c" ;;
+    delete)
+        t=$(readlink -f -- "$2"); case $t in "$HOME"/?*) ;; *) echo "Only folders inside your home folder can be previewed."; exit 1 ;; esac
+        f=$(find "$t" -xdev -type f | wc -l); d=$(find "$t" -xdev -type d | wc -l); s=$(du -sxB1 "$t" | cut -f1)
+        echo "Files: $f    folders: $d    size: $(human "$s")"
+        [ -d "$t/.git" ] && echo "This is a Git project. Unsaved changes: $(git -C "$t" status --porcelain 2>/dev/null | wc -l)"
+        echo; echo "Largest:"; find "$t" -xdev -type f -printf '%s %P\n' | sort -rn | head -8 | while read -r b p; do printf '  %10s  %s\n' "$(human "$b")" "$p"; done
+        echo; echo "Newest:"; find "$t" -xdev -type f -printf '%TY-%Tm-%Td %TH:%TM  %P\n' | sort -r | head -5 | sed 's/^/  /' ;;
+esac

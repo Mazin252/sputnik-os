@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Mission Control
+Name[ar]=مركز المهمات
+GenericName=System management
+Comment=System overview, performance, storage, recovery and updates
+Exec=sputnik-app mission
+Icon=sputnik-mission
+Categories=System;
+Keywords=monitor;task;system;cpu;memory;process;
+StartupWMClass=org.sputnik.mission

@@ -1,0 +1,34 @@
+#!/bin/bash
+# Parallel Reality: experiments on a copy (or Git worktree) of a folder.
+#   list | create DIR | changes ID | diff ID FILE | keep ID FILE... | discard ID
+base=${XDG_DATA_HOME:-$HOME/.local/share}/sputnik/reality; mkdir -p "$base"
+die() { echo "$*" >&2; exit 1; }
+load() { [[ $1 =~ ^[a-z0-9-]+$ ]] && [ -f "$base/$1.meta" ] || die "No such experiment"; IFS=$'\t' read -r kind src < "$base/$1.meta"; path=$base/$1; }
+case $1 in
+    list) for m in "$base"/*.meta; do [ -f "$m" ] || continue; i=${m##*/}; i=${i%.meta}; printf '%s\t%s\t%s\n' "$i" "$(cat "$m")" "$base/$i"; done ;;
+    create)
+        src=$(readlink -f -- "$2"); [ -d "$src" ] || die "Not a folder"
+        case $src in "$HOME"|"$HOME"/.local*|/) die "Choose a folder inside your home folder";; esac
+        kb=$(du -sxk "$src" | cut -f1); free=$(df -Pk "$base" | awk 'NR==2{print $4}'); [ "$kb" -lt $((free * 8 / 10)) ] || die "Not enough free space for a copy"
+        id=$(basename "$src" | tr 'A-Z ' 'a-z-' | tr -cd 'a-z0-9-' | cut -c1-20)-$(date +%d%H%M%S)
+        if [ -d "$src/.git" ] && command -v git >/dev/null && git -C "$src" rev-parse HEAD >/dev/null 2>&1; then
+            git -C "$src" worktree add -q -b "sputnik/$id" "$base/$id" || die "Git could not make a worktree"; kind=git
+        else cp -a --reflink=auto -- "$src" "$base/$id" || die "Copy failed"; kind=copy; fi
+        printf '%s\t%s\n' "$kind" "$src" > "$base/$id.meta"; echo "Created $id" ;;
+    changes) load "$2"
+        diff -rq --no-dereference -x .git "$src" "$path" 2>/dev/null | while IFS= read -r l; do
+            case $l in
+                "Files "*) f=${l#"Files $src/"}; echo "M ${f%%" and $path/"*}" ;;
+                "Only in $src"*) d=${l#"Only in $src"}; f=${d#*: }; d=${d%%:*}; d=${d#/}; echo "D ${d:+$d/}$f" ;;
+                "Only in $path"*) d=${l#"Only in $path"}; f=${d#*: }; d=${d%%:*}; d=${d#/}; echo "A ${d:+$d/}$f" ;;
+            esac; done ;;
+    diff) load "$2"; case $3 in *..*) die "bad name";; esac; diff -u --label before --label after -N -- "$src/$3" "$path/$3" 2>/dev/null | head -600 ;;
+    keep) id=$2; load "$id"; shift 2; n=0; bak=$base/.kept/$id-$(date +%H%M%S)
+        for f in "$@"; do case $f in *..*|/*) continue;; esac
+            [ -e "$src/$f" ] && { mkdir -p "$bak/$(dirname "$f")"; cp -a -- "$src/$f" "$bak/$f"; }      # a copy of what is replaced
+            if [ -e "$path/$f" ]; then mkdir -p "$src/$(dirname "$f")"; cp -aT -- "$path/$f" "$src/$f"; else rm -rf -- "${src:?}/$f"; fi; n=$((n+1)); done
+        echo "Kept $n changes. The previous versions are in ${bak/#$HOME/\~}" ;;
+    discard) load "$2"; if [ "$kind" = git ] && command -v git >/dev/null; then git -C "$src" worktree remove --force "$path" 2>/dev/null; git -C "$src" branch -qD "sputnik/$2" 2>/dev/null; fi
+        rm -rf -- "${base:?}/$2" "$base/$2.meta"; echo "Discarded" ;;
+    *) sed -n '2,3p' "$0"; exit 2 ;;
+esac

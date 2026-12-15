@@ -1,0 +1,19 @@
+{
+  "policies": {
+    "Homepage": { "URL": "file:///usr/share/sputnik/start/index.html", "StartPage": "homepage" },
+    "DontCheckDefaultBrowser": true,
+    "OverrideFirstRunPage": "",
+    "OverridePostUpdatePage": "",
+    "NoDefaultBookmarks": false,
+    "DisableTelemetry": true,
+    "GenerativeAI": { "Enabled": false, "Chatbot": false, "LinkPreviews": false, "TabGroups": false, "Locked": false },
+    "Preferences": {
+      "browser.ml.enable": { "Value": false, "Status": "default" },
+      "browser.ml.chat.enabled": { "Value": false, "Status": "default" },
+      "browser.tabs.inTitlebar": { "Value": 1, "Status": "default" },
+      "widget.use-xdg-desktop-portal.file-picker": { "Value": 1, "Status": "default" },
+      "ui.systemUsesDarkTheme": { "Value": 1, "Status": "default" },
+      "browser.tabs.unloadOnLowMemory": { "Value": true, "Status": "default" }
+    }
+  }
+}

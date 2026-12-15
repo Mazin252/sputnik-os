@@ -1,0 +1,10 @@
+[Trigger]
+Type=Path
+Operation=Install
+Operation=Upgrade
+Target=usr/lib/os-release
+
+[Action]
+Description=Keeping the Sputnik system name...
+When=PostTransaction
+Exec=/usr/bin/ln -sf ../usr/share/sputnik/os-release /etc/os-release

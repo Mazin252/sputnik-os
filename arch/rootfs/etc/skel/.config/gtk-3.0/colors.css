@@ -1,0 +1,7 @@
+@define-color sp_bg rgba(16, 29, 51, 0.80);
+@define-color sp_view rgba(14, 26, 47, 0.42);
+@define-color sp_head rgba(24, 41, 71, 0.50);
+@define-color sp_side rgba(26, 44, 76, 0.36);
+@define-color sp_menu #16263f;
+@define-color sp_text #f0f5ff;
+@define-color sp_accent #e5384f;

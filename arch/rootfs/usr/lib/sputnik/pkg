@@ -1,0 +1,19 @@
+#!/bin/bash
+# Root helper of the Software app (through polkit). Full, signed pacman transactions only.
+[ "$(id -u)" -eq 0 ] || exit 1
+export LC_ALL=C PATH=/usr/bin
+ok() { [[ $1 =~ ^[a-zA-Z0-9@._+][a-zA-Z0-9@._+-]*$ ]]; }
+keyring() { [ -s /etc/pacman.d/gnupg/pubring.gpg ] || [ -s /etc/pacman.d/gnupg/pubring.kbx ] || { echo "Preparing package signatures…"; pacman-key --init && pacman-key --populate archlinux; }; }
+case $1 in
+    refresh) keyring >/dev/null 2>&1; exec pacman -Sy --noconfirm --noprogressbar --color never ;;
+    update) keyring; exec pacman -Syu --noconfirm --noprogressbar --color never ;;
+    install) ok "$2" || exit 2; keyring
+        # Arch does not support partial upgrades: when updates are pending, installing means updating too.
+        pacman -Sy --noprogressbar --color never || exit 1
+        if [ -d /run/archiso ]; then exec pacman -S --needed --noconfirm --noprogressbar --color never -- "$2"; fi
+        exec pacman -Su --needed --noconfirm --noprogressbar --color never -- "$2" ;;
+    remove) ok "$2" || exit 2
+        case $2 in sputnik-desktop|hyprland|quickshell|linux|base|greetd|pacman|systemd|glibc|filesystem) echo "error: $2 is needed by Sputnik and was not removed"; exit 3 ;; esac
+        exec pacman -Rs --noconfirm --noprogressbar --color never -- "$2" ;;
+    *) exit 2 ;;
+esac

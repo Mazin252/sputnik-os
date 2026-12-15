@@ -1,0 +1,5 @@
+[Desktop Entry]
+Name=Sputnik
+Comment=Sputnik OS Orbit desktop
+Exec=/usr/bin/sputnik-session
+Type=Application

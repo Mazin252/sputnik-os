@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Constellations
+Name[ar]=الكوكبات
+GenericName=Workspace collections
+Comment=Collect the apps, files and links of a project on one map
+Exec=sputnik-app constellations
+Icon=sputnik-constellations
+Categories=Utility;
+StartupWMClass=org.sputnik.constellations

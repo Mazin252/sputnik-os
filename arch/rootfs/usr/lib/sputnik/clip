@@ -1,0 +1,78 @@
+#!/bin/bash
+# The clipboard history. Started by the shell (common/Clip.qml) as:  clip watch <disk|memory> <limit> <images 0|1>
+#   clip store            called by wl-paste for every change
+#   clip copy ID          puts an entry back on the clipboard
+#   clip drop ID | clip pin ID | clip clear | clip wipe
+# index.tsv, newest first:  id  kind(text|image|files)  pinned(0|1)  size  time  preview
+# In memory ($XDG_RUNTIME_DIR, gone at sign-out) unless the user wants it kept. Never readable by other users.
+# Files are only ever deleted by exact entry name (20 hex digits) inside a folder called clip or sputnik-clip.
+set -u; umask 077
+MEM=${XDG_RUNTIME_DIR:?}/sputnik-clip; DISK=${XDG_DATA_HOME:-${HOME:?}/.local/share}/sputnik/clip
+D=$MEM; [ "${SPUTNIK_CLIP_DIR:-$(cat "$XDG_RUNTIME_DIR/sputnik-clip.where" 2>/dev/null)}" = "$DISK" ] && D=$DISK
+I=$D/index.tsv
+MAX=20971520                                     # nothing above 20 MB is kept
+locked() { exec 9> "$D/.lock"; flock 9; }
+replace() { mv -f "$I.new" "$I"; }
+isid() { [[ ${1:-} =~ ^[0-9a-f]{20}$ ]]; }
+entries() { find "${1:?}" -maxdepth 1 -type f -regextype posix-extended -regex '.*/[0-9a-f]{20}' 2>/dev/null; }
+# delete the files of entries that are no longer in the index
+sweep() { local f; entries "$D" | while read -r f; do grep -q "^${f##*/}	" "$I" || unlink "$f"; done; }
+# empty one of the two folders
+purge() { local d=${1:?}; case $d in */sputnik-clip|*/sputnik/clip) ;; *) return 1 ;; esac
+    [ -d "$d" ] && find "$d" -maxdepth 1 -type f \( -regextype posix-extended -regex '.*/[0-9a-f]{20}' -o -name index.tsv -o -name last -o -name .lock -o -name '.in.*' \) -delete; }
+case ${1:-} in
+watch)
+    D=$MEM; [ "${2:-}" = disk ] && D=$DISK
+    mkdir -p "$D"; chmod 700 "$D"; I=$D/index.tsv; touch "$I"
+    # changed from one place to the other: take the entries along, and leave nothing behind on the disk
+    o=$MEM; [ "$D" = "$MEM" ] && o=$DISK
+    if [ -s "$o/index.tsv" ]; then [ -s "$I" ] || cp -a "$o/." "$D/"; purge "$o"; fi
+    printf %s "$D" > "$XDG_RUNTIME_DIR/sputnik-clip.where"
+    export SPUTNIK_CLIP_DIR=$D SPUTNIK_CLIP_LIMIT=${3:-100} SPUTNIK_CLIP_IMAGES=${4:-1}
+    echo "ready $D"                              # the shell waits for this line before it opens the index
+    exec wl-paste --watch /usr/lib/sputnik/clip store ;;
+store)
+    case ${CLIPBOARD_STATE:-data} in
+        sensitive) exit 0 ;;                     # a password manager asked not to keep it
+        nil|clear) cat > /dev/null
+            # the program that had the copied text was closed: put the newest entry back, so that it can still be pasted
+            [ "$CLIPBOARD_STATE" = nil ] && [ -s "$D/last" ] && sleep 0.15 && [ -z "$(wl-paste --list-types 2>/dev/null)" ] && exec "$0" copy "$(cat "$D/last")"
+            exit 0 ;;
+    esac
+    t=$(wl-paste --list-types 2>/dev/null)
+    case $t in *x-kde-passwordManagerHint*) cat > /dev/null; exit 0 ;; esac
+    tmp=$(mktemp "$D/.in.XXXXXX") || exit 1; trap 'unlink "$tmp" 2>/dev/null' EXIT
+    case $t in
+        *x-special/gnome-copied-files*) kind=files; cat > /dev/null; wl-paste -n -t x-special/gnome-copied-files > "$tmp" ;;
+        *text/uri-list*) kind=files; cat > /dev/null; { echo copy; wl-paste -n -t text/uri-list | tr -d '\r' | sed '/^#/d;/^$/d'; } > "$tmp" ;;
+        *image/png*) [ "${SPUTNIK_CLIP_IMAGES:-1}" = 1 ] || { cat > /dev/null; exit 0; }; kind=image; cat > /dev/null; wl-paste -t image/png > "$tmp" ;;
+        *image/*) cat > /dev/null; exit 0 ;;
+        *) kind=text; cat > "$tmp" ;;
+    esac
+    s=$(stat -c %s "$tmp"); [ "$s" -gt 0 ] && [ "$s" -le $MAX ] || exit 0
+    [ "$kind" = text ] && ! grep -q '[^[:space:]]' "$tmp" && exit 0
+    id=$(sha256sum < "$tmp" | cut -c1-20); isid "$id" || exit 1
+    case $kind in
+        text) p=$(head -c 1600 "$tmp" | iconv -c -f UTF-8 -t UTF-8 | tr '\t\r\n' '   ' | sed 's/  */ /g; s/^ //' | cut -c1-300) ;;
+        image) p=$(file -b "$tmp" 2>/dev/null | grep -oE '[0-9]+ x [0-9]+' | head -1) ;;
+        files) p=$(tail -n +2 "$tmp" | sed 's#^file://##' | head -40 | tr '\n' '|' | sed 's/|$//') ;;
+    esac
+    locked
+    pin=$(awk -F'\t' -v i="$id" '$1==i{print $3}' "$I"); mv -f "$tmp" "$D/$id"; trap - EXIT; printf %s "$id" > "$D/last"
+    { printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "$kind" "${pin:-0}" "$s" "$(date +%s)" "$p"; awk -F'\t' -v i="$id" '$1!=i' "$I"; } |
+        awk -F'\t' -v n="${SPUTNIK_CLIP_LIMIT:-100}" '$3==1 || c++ < n' > "$I.new" && replace
+    sweep ;;
+copy)
+    isid "${2:-}" && [ -f "$D/$2" ] || exit 1
+    case $(awk -F'\t' -v i="$2" '$1==i{print $2}' "$I") in
+        image) exec wl-copy -t image/png < "$D/$2" ;;
+        files) exec wl-copy -t x-special/gnome-copied-files < "$D/$2" ;;
+        *) exec wl-copy -t 'text/plain;charset=utf-8' < "$D/$2" ;;
+    esac ;;
+pin) isid "${2:-}" || exit 1; locked; awk -F'\t' -v OFS='\t' -v i="$2" '$1==i{$3=1-$3}1' "$I" > "$I.new" && replace ;;
+drop) isid "${2:-}" || exit 1; locked; awk -F'\t' -v i="$2" '$1!=i' "$I" > "$I.new" && replace; sweep
+    [ "$(cat "$D/last" 2>/dev/null)" = "$2" ] && { : > "$D/last"; wl-copy --clear; }; exit 0 ;;
+clear) locked; awk -F'\t' '$3==1' "$I" > "$I.new" && replace; : > "$D/last"; sweep; wl-copy --clear ;;      # pinned entries stay
+wipe) purge "$MEM"; purge "$DISK"; wl-copy --clear ;;
+*) exit 2 ;;
+esac

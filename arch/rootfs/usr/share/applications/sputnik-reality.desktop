@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Parallel Reality
+Name[ar]=الواقع الموازي
+GenericName=Experimental copies
+Comment=Try changes on a copy of a folder, compare, keep or discard them
+Exec=sputnik-app reality
+Icon=sputnik-reality
+Categories=Development;Utility;
+StartupWMClass=org.sputnik.reality

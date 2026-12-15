@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Sputnik Lunar Glass
+Description=Sputnik OS boot splash: red star, orbit arcs, wordmark, real boot progress
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/sputnik
+ScriptFile=/usr/share/plymouth/themes/sputnik/sputnik.script

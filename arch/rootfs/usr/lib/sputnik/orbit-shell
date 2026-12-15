@@ -1,0 +1,17 @@
+#!/bin/bash
+# Orbit shell launcher. ~/.config/sputnik/shell overrides the system shell (developers only).
+p=/usr/share/sputnik/shell/shell.qml
+[ -f "$HOME/.config/sputnik/shell/shell.qml" ] && p=$HOME/.config/sputnik/shell/shell.qml
+[ -f /run/sputnik-dev/shell/shell.qml ] && p=/run/sputnik-dev/shell/shell.qml
+# a running desktop must not reload while pacman is replacing its files
+export QS_DISABLE_FILE_WATCHER=1
+export QS_APP_ID=org.sputnik.orbit QS_NO_RELOAD_POPUP=1
+export QS_ICON_THEME=Sputnik
+# Quickshell allocates through jemalloc (MALLOC_ARENA_MAX has no effect on it): fewer pools, freed memory goes back after 5 s.
+# 12 MiB less, same processor time (measured in 0.6.2)
+export MALLOC_CONF=narenas:2,dirty_decay_ms:5000,muzzy_decay_ms:0 QT_QUICK_CONTROLS_STYLE=Basic
+mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/sputnik" "${XDG_CACHE_HOME:-$HOME/.cache}/sputnik" "${XDG_DATA_HOME:-$HOME/.local/share}/sputnik"
+echo $$ > "$XDG_RUNTIME_DIR/sputnik-shell.pid"
+# VMware only: its graphics driver keeps the buffers of every panel that was ever opened (native/vm-context.c)
+[ -d /sys/module/vmwgfx ] && [ -z "${LIBGL_ALWAYS_SOFTWARE:-}" ] && export LD_PRELOAD="/usr/lib/sputnik/libvm-context.so${LD_PRELOAD:+:$LD_PRELOAD}"
+exec quickshell -p "$p"

@@ -1,0 +1,11 @@
+#!/bin/bash
+build() {
+    add_module zram
+    add_module ext4
+    add_binary mke2fs
+    add_file /etc/mke2fs.conf
+    add_runscript
+}
+help() {
+    echo "Live medium: keeps the files written in the live session in compressed memory. Must come after \"archiso\" in HOOKS."
+}

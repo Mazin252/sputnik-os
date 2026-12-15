@@ -1,0 +1,74 @@
+app-settings: no graphics acceleration
+app-settings: less than 2.5 GB of memory
+app-settings: less than 3.5 GB of memory
+app-settings: virtual machine (vmware)
+app-settings: virtual machine (kvm)
+app-settings: virtual machine (oracle)
+app-settings: older graphics chip
+app-settings: two processor cores
+app-settings: capable graphics
+app-settings: started in safe graphics mode
+Theme: Frosted Silver
+Theme: Warm Dusk
+Theme: Midnight
+app-installer: Preparing the disk
+app-installer: Creating the file system
+app-installer: Copying the system
+app-installer: Removing the live session
+app-installer: Language, time and keyboard
+app-installer: Creating your account
+app-installer: Preparing the kernel
+app-installer: Package signatures
+app-installer: Installing the boot loader
+app-installer: First snapshot
+app-installer: Finishing
+Shortcuts: Open the launchpad
+Shortcuts: Search
+Shortcuts: Search (second shortcut)
+Shortcuts: Clipboard history
+Shortcuts: Quick settings
+Shortcuts: Notifications
+Shortcuts: Show the desktop
+Shortcuts: Lock the screen
+Shortcuts: Power menu
+Shortcuts: Wallpapers
+Shortcuts: Orbit Shelf
+Shortcuts: Instant Recovery: back to the default desktop
+Shortcuts: Files
+Shortcuts: Control Center
+Shortcuts: Terminal
+Shortcuts: Terminal (second shortcut)
+Shortcuts: Browser
+Shortcuts: Mission Control
+Shortcuts: Switch between windows
+Shortcuts: Switch backwards
+Shortcuts: Close the window
+Shortcuts: Close the window (second shortcut)
+Shortcuts: Snap to the left half
+Shortcuts: Snap to the right half
+Shortcuts: Maximise
+Shortcuts: Restore, then minimise
+Shortcuts: Snap layouts
+Shortcuts: Minimise
+Shortcuts: Full screen
+Shortcuts: Full screen (any program)
+Shortcuts: Toggle floating
+Shortcuts: Workspaces and windows
+Shortcuts: Workspaces and windows (second shortcut)
+Shortcuts: Previous workspace
+Shortcuts: Next workspace
+Shortcuts: Move the window to the previous workspace
+Shortcuts: Move the window to the next workspace
+Shortcuts: Screenshot
+Shortcuts: Screenshot of an area
+Shortcuts: Screenshot of an area (second shortcut)
+Shortcuts: Record the screen
+Theme: Sputnik Original
+Theme: Deep Space
+Theme: Aurora Glass
+Theme: Lunar White
+Theme: Crimson Star
+Theme: Cosmic Purple
+Theme: Ocean Blue
+Theme: AMOLED Black
+Theme: Minimal

@@ -1,0 +1,9 @@
+NAME="Sputnik OS"
+PRETTY_NAME="Sputnik OS Zero Gravity 0.6.3"
+ID=sputnik
+ID_LIKE=arch
+BUILD_ID=rolling
+ANSI_COLOR="38;2;229;56;79"
+HOME_URL="https://archlinux.org/"
+DOCUMENTATION_URL="https://wiki.archlinux.org/"
+LOGO=sputnik-os

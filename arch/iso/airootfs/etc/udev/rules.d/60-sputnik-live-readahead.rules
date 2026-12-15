@@ -1,0 +1,5 @@
+# Live session only (the installer removes this file). The kernel read up to 8 MB ahead on the live medium and 2.5 MB on the system
+# image: on a 2 GB computer that pushed programs out of memory as fast as they were loaded. Measured in 0.6.2 with Spotify and
+# Firefox: 1066 -> 520 MB of files read again, longest pause of the desktop 8 -> 5 s.
+ACTION=="add|change", SUBSYSTEM=="block", KERNEL=="loop[0-9]*", ATTR{queue/read_ahead_kb}="128"
+ACTION=="add|change", SUBSYSTEM=="block", KERNEL=="sd[a-z]|sr[0-9]", ATTR{queue/read_ahead_kb}="256"

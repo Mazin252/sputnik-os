@@ -1,0 +1,17 @@
+#!/bin/bash
+# key=value facts for Mission Control, all read from the running system
+. /etc/os-release 2>/dev/null
+echo "os=${PRETTY_NAME:-Sputnik OS}"
+echo "version=$(pacman -Q sputnik-desktop 2>/dev/null | cut -d' ' -f2 | cut -d- -f1)"
+echo "kernel=$(uname -r)"
+echo "cpu=$(awk -F': ' '/model name/{print $2; exit}' /proc/cpuinfo) ($(nproc) threads)"
+echo "ram=$(awk '/MemTotal/{printf "%.1f GB", $2/1048576}' /proc/meminfo)"
+v=$(cat /sys/class/dmi/id/sys_vendor 2>/dev/null); p=$(cat /sys/class/dmi/id/product_name 2>/dev/null); echo "host=$v $p"
+drv=$(basename "$(readlink -f /sys/class/drm/card*/device/driver 2>/dev/null | head -1)" 2>/dev/null)
+r=$(grep -hoE '\]: Renderer: .*' "$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/hyprland.log" 2>/dev/null | grep -vE 'Using|failed' | head -1 | sed 's/.*Renderer: //; s/;.*//')
+echo "gpu=${r:+$r, }driver ${drv:-unknown}"
+echo "hyprland=Hyprland $(pacman -Q hyprland 2>/dev/null | cut -d' ' -f2)"
+echo "quickshell=Orbit on Quickshell $(pacman -Q quickshell 2>/dev/null | cut -d' ' -f2)"
+echo "qt=$(pacman -Q qt6-base 2>/dev/null | cut -d' ' -f2)"
+echo "packages=$(pacman -Qq 2>/dev/null | wc -l) installed"
+echo "boot=$(systemd-analyze time 2>/dev/null | head -1 | sed 's/.*= //')"

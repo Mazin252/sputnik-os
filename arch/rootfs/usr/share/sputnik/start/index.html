@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Sputnik</title><meta name="viewport" content="width=device-width">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font:16px Inter,system-ui,sans-serif;color:#f2f6ff;background:#060e1b url(bg.jpg) center/cover fixed;display:grid;place-items:center}
+body:before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse at 50% 40%,#060e1b55,#060e1bd0)}
+main{position:relative;width:min(720px,90vw);text-align:center}
+svg{width:74px}h1{font-size:64px;font-weight:300;letter-spacing:-.02em;margin:.1em 0 0}p{color:#a9b9d6;margin:.2em 0 2em}
+form{display:flex;background:#14233fb0;border:1px solid #ffffff2e;border-radius:20px;backdrop-filter:blur(22px);padding:6px 6px 6px 22px}
+form:focus-within{border-color:#e5384f}input{flex:1;background:none;border:0;outline:0;color:inherit;font:inherit;font-size:18px;height:48px}
+button{border:0;border-radius:15px;background:#e5384f;color:#fff;font:600 15px Inter,sans-serif;padding:0 24px;cursor:pointer}
+nav{display:flex;gap:12px;justify-content:center;margin-top:26px;flex-wrap:wrap}nav a{color:#dbe6ff;text-decoration:none;padding:11px 18px;border-radius:14px;background:#14233f90;border:1px solid #ffffff1c;backdrop-filter:blur(14px);font-size:14px}nav a:hover,nav a:focus{background:#22365cd0}
+</style>
+<main><svg viewBox="0 0 100 100" aria-hidden="true"><path fill="#e5384f" d="M50 4l11.4 34.3h36.1L68.3 59.5l11.2 34.4L50 72.6 20.5 93.9l11.2-34.4L2.500 38.300h36.100z"/></svg>
+<h1 id="t"></h1><p id="d"></p>
+<form action="https://duckduckgo.com/" method="get"><input name="q" placeholder="Search the web" autofocus aria-label="Search the web" autocomplete="off"><button>Search</button></form>
+<nav><a href="https://wikipedia.org">Wikipedia</a><a href="https://wiki.archlinux.org">Arch Wiki</a><a href="https://www.youtube.com">YouTube</a><a href="https://github.com">GitHub</a><a href="https://www.openstreetmap.org">Maps</a></nav></main>
+<script>const f=()=>{const n=new Date();t.textContent=n.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});d.textContent=n.toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'})};f();setInterval(f,5000)</script>
+</html>

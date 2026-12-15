@@ -1,0 +1,46 @@
+/* Sputnik Orbit Glass for GTK 3 applications. Colours come from colors.css, which the theme engine rewrites. */
+@import url("colors.css");
+
+@define-color window_bg_color @sp_bg;
+@define-color view_bg_color @sp_view;
+@define-color headerbar_bg_color @sp_head;
+@define-color sidebar_bg_color @sp_side;
+@define-color accent_bg_color @sp_accent;
+@define-color accent_color @sp_accent;
+
+window.background, window.background.csd, .background { background-color: @sp_bg; color: @sp_text; }
+decoration { border-radius: 18px; box-shadow: none; margin: 0; }
+window.csd, window.csd decoration { border-radius: 18px; }
+headerbar, .titlebar, headerbar.titlebar { background: @sp_head; background-image: none; border: none; box-shadow: none; min-height: 42px; color: @sp_text; border-radius: 18px 18px 0 0; padding: 0 8px; }
+headerbar button.titlebutton, .titlebar button.titlebutton { min-width: 28px; min-height: 28px; border-radius: 14px; background: transparent; box-shadow: none; margin: 0 1px; }
+headerbar button.titlebutton:hover { background: alpha(@sp_text, .12); }
+headerbar button.titlebutton.close:hover { background: #e5384f; color: white; }
+menubar, .menubar { background: @sp_head; color: @sp_text; border: none; }
+toolbar, .toolbar, .primary-toolbar { background: @sp_head; border: none; box-shadow: none; }
+.sidebar, .sidebar .view, .sidebar treeview.view, scrolledwindow.sidebar viewport, stacksidebar { background-color: @sp_side; color: @sp_text; }
+.sidebar .view:selected, .sidebar treeview.view:selected, treeview.view.sidebar:selected { background-color: alpha(@sp_accent, .72); color: white; border-radius: 10px; }
+.view, iconview, iconview.view, treeview.view { background-color: transparent; color: @sp_text; }
+textview text { background-color: @sp_view; color: @sp_text; }
+.standard-view, .standard-view > scrolledwindow, notebook > stack > scrolledwindow { background-color: @sp_view; }
+headerbar box, headerbar toolbar, headerbar menubar, headerbar .toolbar, headerbar windowcontrols, .titlebar box { background: none; box-shadow: none; border: none; }
+.view:selected, iconview:selected, treeview.view:selected, textview text selection, entry selection { background-color: alpha(@sp_accent, .65); color: white; }
+iconview { border-radius: 12px; }
+treeview.view header button { background: transparent; border: none; }
+paned > separator { background: alpha(@sp_text, .07); min-width: 1px; min-height: 1px; }
+entry, .path-bar button, .linked > button { border-radius: 10px; }
+entry { background: alpha(@sp_text, .07); border: 1px solid alpha(@sp_text, .10); color: @sp_text; box-shadow: none; }
+entry:focus { border-color: alpha(@sp_accent, .9); }
+button { border-radius: 10px; }
+statusbar, .statusbar { background: @sp_head; color: alpha(@sp_text, .7); font-size: 92%; }
+menu, .menu, .context-menu, popover.background { background-color: @sp_menu; border: 1px solid alpha(@sp_text, .12); border-radius: 14px; padding: 6px; color: @sp_text; }
+menu menuitem, .menu menuitem { border-radius: 9px; padding: 6px 10px; }
+menu menuitem:hover { background-color: alpha(@sp_text, .10); }
+notebook > header { background: @sp_head; border: none; }
+notebook > header tab { border-radius: 10px; margin: 3px 2px; padding: 4px 10px; border: none; box-shadow: none; }
+notebook > header tab:checked { background: alpha(@sp_text, .10); box-shadow: none; }
+notebook, notebook > stack { background: transparent; }
+scrollbar, scrollbar trough { background: transparent; border: none; }
+scrollbar slider { background: alpha(@sp_text, .28); border-radius: 8px; min-width: 6px; min-height: 6px; }
+progressbar progress, scale highlight, switch:checked { background-color: @sp_accent; }
+/* terminal: text off the window edge (xfce4-terminal has no padding setting of its own) */
+vte-terminal { padding: 10px 14px; }

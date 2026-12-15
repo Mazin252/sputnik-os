@@ -1,0 +1,8 @@
+# NetworkManager does all of this already
+disable systemd-networkd.service
+disable systemd-networkd.socket
+disable systemd-networkd-wait-online.service
+disable systemd-networkd-persistent-storage.service
+disable systemd-resolved.service
+disable systemd-homed.service
+disable systemd-homed-activate.service

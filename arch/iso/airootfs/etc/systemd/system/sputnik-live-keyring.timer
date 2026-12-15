@@ -1,0 +1,12 @@
+# A timer, not a dependency of a boot target: waiting for the desktop from inside multi-user.target is an ordering loop, and
+# systemd then silently drops the job (packages could not be installed on the live system).
+[Unit]
+Description=Initialise the pacman keyring once the live desktop is up
+ConditionPathExists=/run/archiso
+
+[Timer]
+OnBootSec=25s
+AccuracySec=2s
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,13 @@
+[Unit]
+Description=Sputnik live session account
+ConditionPathExists=/run/archiso
+Before=greetd.service systemd-user-sessions.service
+After=systemd-sysusers.service local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/sputnik-live/live-setup
+
+[Install]
+WantedBy=multi-user.target

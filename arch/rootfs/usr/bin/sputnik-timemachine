@@ -1,0 +1,25 @@
+#!/bin/bash
+# System Time Machine: Btrfs snapshots of the system subvolume (@). Home is a separate subvolume and is never touched.
+#   list | create "note" | restore ID | delete ID
+dev=$(findmnt -no SOURCE / | sed 's/\[.*//'); fs=$(findmnt -no FSTYPE /)
+sub=$(findmnt -no FSROOT /)
+supported() { [ "$fs" = btrfs ] && [ "$sub" = /@ ] && [ -d /.snapshots ]; }
+supported || { echo "This system does not support snapshots." >&2; exit 3; }
+[ "$1" = list ] || [ "$(id -u)" -eq 0 ] || { echo "Needs administrator rights." >&2; exit 1; }
+idok() { [[ $1 =~ ^[0-9]{8}-[0-9]{6}$ ]] && [ -d "/.snapshots/$1" ]; }
+case $1 in
+    list) for d in /.snapshots/????????-??????; do [ -d "$d" ] || continue; i=${d##*/}; printf '%s\t%s\t%s\n' "$i" "${i:0:4}-${i:4:2}-${i:6:2} ${i:9:2}:${i:11:2}" "$(cat "$d/note" 2>/dev/null)"; done | sort -r ;;
+    create)
+        id=$(date +%Y%m%d-%H%M%S); mkdir "/.snapshots/$id" || exit 1
+        printf '%s\n' "${2:-Manual}" | tr -d '\t\n' | cut -c1-80 > "/.snapshots/$id/note"
+        btrfs -q subvolume snapshot -r / "/.snapshots/$id/system" && echo "Snapshot saved" || { rm -rf "/.snapshots/${id:?}"; exit 1; } ;;
+    delete) idok "$2" || exit 2; btrfs -q subvolume delete "/.snapshots/$2/system" && rm -f "/.snapshots/$2/note" && rmdir "/.snapshots/$2" && echo "Snapshot deleted" ;;
+    restore) idok "$2" || exit 2
+        top=$(mktemp -d /run/tm.XXXX); mount -o subvolid=5 "$dev" "$top" || exit 1
+        id=$(date +%Y%m%d-%H%M%S)
+        # keep what we are leaving as a snapshot of its own, then put the old system in its place
+        mkdir "$top/@snapshots/$id" && echo "Before restoring $2" > "$top/@snapshots/$id/note"
+        mv "$top/@" "$top/@snapshots/$id/system" && btrfs -q subvolume snapshot "$top/@snapshots/$2/system" "$top/@" || { [ -d "$top/@" ] || mv "$top/@snapshots/$id/system" "$top/@"; umount "$top"; echo "Could not restore; nothing changed." >&2; exit 1; }
+        umount "$top"; rmdir "$top"; echo "Restored. Restarting…"; systemctl reboot ;;
+    *) sed -n '2,3p' "$0"; exit 2 ;;
+esac

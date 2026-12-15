@@ -1,0 +1,9 @@
+#!/bin/bash
+# Records the screen until it gets SIGINT.
+d="$(xdg-user-dir VIDEOS 2>/dev/null || echo "$HOME/Videos")"; mkdir -p "$d"
+f="$d/Sputnik $(date '+%Y-%m-%d %H.%M.%S').mp4"
+trap : INT TERM
+wf-recorder -c libx264 -p preset=ultrafast -p crf=23 -r 60 -f "$f" >/dev/null 2>&1 & p=$!
+trap 'kill -INT $p 2>/dev/null' INT TERM
+wait $p; wait $p 2>/dev/null
+[ -s "$f" ] && notify-send -a Recorder -i sputnik-videos "Recording saved" "${f/#$HOME/\~}"

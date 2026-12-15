@@ -1,0 +1,10 @@
+post_install() {
+    for l in en_US en_GB ar_BH; do grep -q "^$l.UTF-8" /etc/locale.gen 2>/dev/null || echo "$l.UTF-8 UTF-8" >> /etc/locale.gen; done
+    [ -s /usr/lib/locale/locale-archive ] || locale-gen >/dev/null 2>&1 || true
+    ln -sf ../usr/share/sputnik/os-release /etc/os-release
+    mkdir -p /etc/plymouth; [ -f /etc/plymouth/plymouthd.conf ] || printf '[Daemon]\nTheme=sputnik\nShowDelay=0\n' > /etc/plymouth/plymouthd.conf
+    gtk-update-icon-cache -qf /usr/share/icons/Sputnik 2>/dev/null || true
+    fc-cache -f 2>/dev/null || true
+    glib-compile-schemas /usr/share/glib-2.0/schemas 2>/dev/null || true
+}
+post_upgrade() { post_install; }

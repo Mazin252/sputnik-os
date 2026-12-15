@@ -1,0 +1,2 @@
+module Sputnik.Native
+plugin sputniknative

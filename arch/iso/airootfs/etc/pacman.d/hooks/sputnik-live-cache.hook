@@ -1,0 +1,12 @@
+# Live session only (the installer removes this file): the live system keeps every change in RAM, so the packages pacman
+# downloads would stay in memory until shutdown (installing base-devel alone took ~430 MiB). Free them once installed.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = *
+
+[Action]
+Description = Live session: freeing the memory used by downloaded packages...
+When = PostTransaction
+Exec = /usr/bin/find /var/cache/pacman/pkg -maxdepth 1 -type f -delete

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Control Center
+Name[ar]=مركز التحكم
+GenericName=Settings
+Comment=Wallpapers, themes, glass, dock, widgets, animations
+Exec=sputnik-app settings
+Icon=sputnik-settings
+Categories=Settings;
+Keywords=settings;theme;wallpaper;appearance;display;preferences;
+StartupWMClass=org.sputnik.settings

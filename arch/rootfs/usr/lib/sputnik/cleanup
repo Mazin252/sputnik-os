@@ -1,0 +1,18 @@
+#!/bin/bash
+# cleanup scan | clean | user : removable files. "user" is what the weekly timer runs: only the user's own caches.
+export LC_ALL=C
+mine=("$HOME/.cache/thumbnails" "$HOME/.cache/mesa_shader_cache_old" "$HOME/.local/share/recently-used.xbel.bak")
+size() { du -sbc -- "$@" 2>/dev/null | tail -1 | cut -f1; }
+old_pkgs() { paccache -dk1 2>/dev/null | grep -oE 'disk space saved: .*' | cut -d: -f2 | tr -d ' ' | numfmt --from=auto 2>/dev/null || echo 0; }
+journal() { du -sb /var/log/journal 2>/dev/null | cut -f1 || echo 0; }
+t=$(find /tmp -xdev -user "$(id -un)" -type f -mtime +3 -printf '%s\n' 2>/dev/null | awk '{s+=$1} END{print s+0}')
+total() { j=$(journal); j=${j:-0}; x=$((j > 52428800 ? j - 52428800 : 0)); echo $(( $(size "${mine[@]}") + t + $(old_pkgs) + x )); }
+case $1 in
+    scan) numfmt --to=iec --suffix=B "$(total)" ;;
+    user) rm -rf -- "${mine[@]}"; find /tmp -xdev -user "$(id -un)" -type f -mtime +3 -delete 2>/dev/null; exit 0 ;;
+    clean)
+        a=$(total); "$0" user
+        if [ "$(old_pkgs)" -gt 0 ] || [ "$(journal || echo 0)" -gt 52428800 ] 2>/dev/null; then pkexec sh -c 'paccache -rk1 >/dev/null 2>&1; journalctl --vacuum-size=50M >/dev/null 2>&1' || true; fi
+        b=$(total); numfmt --to=iec --suffix=B $((a > b ? a - b : 0)) ;;
+    *) exit 2 ;;
+esac

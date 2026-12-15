@@ -1,0 +1,10 @@
+[Unit]
+Description=Initialise the pacman keyring on the live medium
+ConditionPathExists=/run/archiso
+
+[Service]
+Type=oneshot
+Nice=15
+IOSchedulingClass=idle
+ExecStart=/usr/bin/pacman-key --init
+ExecStart=/usr/bin/pacman-key --populate archlinux

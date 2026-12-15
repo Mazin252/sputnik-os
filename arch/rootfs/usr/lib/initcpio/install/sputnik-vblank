@@ -1,0 +1,12 @@
+#!/bin/bash
+build() {
+    # needed only inside VMware; harmless (and skipped at run time) everywhere else
+    [[ -x /usr/bin/vmware-rpctool ]] && add_binary /usr/bin/vmware-rpctool
+    add_runscript
+}
+help() {
+    cat <<'H'
+Switches on the simulated vblank of the VMware display driver before the driver loads. Without it page flips complete at
+once, the compositor draws hundreds of frames a second and the desktop lags. Must come before "udev" in HOOKS.
+H
+}

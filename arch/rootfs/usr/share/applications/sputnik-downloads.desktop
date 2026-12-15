@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Download Station
+Name[ar]=محطة التنزيل
+GenericName=Download manager
+Comment=Download files with pause, resume and checksums
+Exec=sputnik-app downloads
+Icon=sputnik-downloads
+Categories=Network;
+StartupWMClass=org.sputnik.downloads

@@ -1,0 +1,10 @@
+[Unit]
+Description=Weekly cleanup of the user's own caches
+
+[Timer]
+OnCalendar=weekly
+Persistent=true
+RandomizedDelaySec=1h
+
+[Install]
+WantedBy=timers.target

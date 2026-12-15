@@ -1,0 +1,4 @@
+#!/bin/bash
+# sputnik-ipc <target> <function> [args...]: talk to the running Orbit shell
+export LANG=${LANG:-C.UTF-8}; case $LANG in C|POSIX) LANG=C.UTF-8;; esac
+exec quickshell ipc --pid "$(cat "$XDG_RUNTIME_DIR/sputnik-shell.pid")" call "$@"

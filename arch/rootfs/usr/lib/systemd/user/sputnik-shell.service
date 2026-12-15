@@ -1,0 +1,17 @@
+[Unit]
+Description=Sputnik Orbit shell
+PartOf=sputnik-session.target
+After=graphical-session-pre.target
+StartLimitIntervalSec=40
+StartLimitBurst=4
+OnFailure=sputnik-shell-safe.service
+
+[Service]
+Type=simple
+# no display yet (the compositor is still starting): wait instead of crashing through the restart limit
+ExecStartPre=/bin/sh -c 'for i in 1 2 3 4 5 6 7 8 9 10; do [ -S "$XDG_RUNTIME_DIR/${WAYLAND_DISPLAY:-wayland-1}" ] && exit 0; sleep 0.3; done'
+ExecStart=/usr/lib/sputnik/orbit-shell
+Restart=on-failure
+RestartSec=400ms
+RestartMode=direct
+Slice=session.slice

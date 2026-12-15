@@ -1,0 +1,23 @@
+# sourced by sputnik-session and greeter-session: graphics workarounds and safe-graphics mode
+if grep -qw 'sputnik.graphics=safe' /proc/cmdline; then export SPUTNIK_SAFE_GRAPHICS=1 SPUTNIK_SOFTWARE=1 LIBGL_ALWAYS_SOFTWARE=1 QT_QUICK_BACKEND=software; fi
+preload=
+for d in /sys/class/drm/card*/device/driver; do      # virtual graphics cards: see native/vm-graphics.c
+    case "$(basename "$(readlink -f "$d")")" in
+        vmwgfx|qxl|bochs-drm|cirrus*|simple-framebuffer|simpledrm) [ -f /usr/lib/sputnik/libvm-graphics.so ] && preload=/usr/lib/sputnik/libvm-graphics.so ;;
+    esac
+done
+[ -r /etc/locale.conf ] && { set -a; . /etc/locale.conf; set +a; }
+# Runs the compositor. If the graphics driver makes it crash (for example VMware with 3D turned off), it is started once
+# more with software rendering; the shell then uses the Ultra Lite profile.
+hyprland() {
+    local log; log=$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/hypr-start.XXXX")
+    env ${preload:+LD_PRELOAD=$preload} start-hyprland -- -c "$1" 2>&1 | tee "$log"
+    if [ -z "${LIBGL_ALWAYS_SOFTWARE:-}" ] && grep -q 'terminated by signal' "$log" && [ $((SECONDS)) -lt 60 ]; then
+        echo "Sputnik: the compositor crashed at start; retrying with software rendering"
+        export LIBGL_ALWAYS_SOFTWARE=1 SPUTNIK_SOFTWARE=1
+        export QT_QUICK_BACKEND=software      # Qt draws the shell itself: a quarter less memory, a tenth of the work
+        : > "$log"; env ${preload:+LD_PRELOAD=$preload} start-hyprland -- -c "$1" 2>&1 | tee "$log"
+    fi
+    if grep -q 'terminated by signal' "$log"; then rm -f "$log"; return 1; fi
+    rm -f "$log"; return 0
+}

@@ -1,0 +1,105 @@
+# --- base -------------------------------------------------------------
+base
+linux
+linux-firmware-amdgpu
+linux-firmware-atheros
+linux-firmware-broadcom
+linux-firmware-cirrus
+linux-firmware-intel
+linux-firmware-mediatek
+linux-firmware-other
+linux-firmware-radeon
+linux-firmware-realtek
+sof-firmware
+amd-ucode
+intel-ucode
+mkinitcpio
+mkinitcpio-archiso
+syslinux
+sudo
+nano
+bash-completion
+man-db
+pacman-contrib
+zram-generator
+# --- installer --------------------------------------------------------
+arch-install-scripts
+btrfs-progs
+dosfstools
+e2fsprogs
+gptfdisk
+parted
+grub
+efibootmgr
+# --- network, bluetooth, power ---------------------------------------
+networkmanager
+wpa_supplicant
+bluez
+bluez-utils
+upower
+power-profiles-daemon
+open-vm-tools
+# --- graphics and session --------------------------------------------
+mesa
+vulkan-radeon
+vulkan-intel
+hyprland
+hyprsunset
+xorg-xwayland
+xdg-desktop-portal-hyprland
+xdg-desktop-portal-gtk
+quickshell
+qt6-wayland
+qt6-svg
+qt6-imageformats
+greetd
+greetd-agreety
+plymouth
+polkit
+brightnessctl
+grim
+slurp
+wf-recorder
+wl-clipboard
+libnotify
+xdg-user-dirs
+xdg-utils
+# --- audio ------------------------------------------------------------
+pipewire
+pipewire-pulse
+pipewire-alsa
+wireplumber
+# microphones and speakers: kernel drivers are in linux; firmware for laptop digital mics (Intel/AMD SOF), UCM profiles,
+# Bluetooth headset mics (pipewire-audio), older and pro sound cards (alsa-firmware), alsamixer/arecord (alsa-utils)
+alsa-ucm-conf
+pipewire-audio
+alsa-firmware
+alsa-utils
+# --- applications -----------------------------------------------------
+firefox
+firefox-i18n-ar
+thunar
+thunar-volman
+thunar-archive-plugin
+xarchiver
+unzip
+zip
+7zip
+tumbler
+gvfs
+gvfs-mtp
+gvfs-smb
+xfce4-terminal
+mousepad
+ristretto
+mpv
+mpv-mpris
+galculator
+aria2
+# --- look -------------------------------------------------------------
+adwaita-icon-theme
+adw-gtk-theme
+inter-font
+ttf-jetbrains-mono
+noto-fonts-emoji
+sputnik-desktop

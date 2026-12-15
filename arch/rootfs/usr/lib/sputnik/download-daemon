@@ -1,0 +1,26 @@
+#!/bin/bash
+# Starts the download engine (aria2) if needed. It stops by itself two minutes after the last active download.
+s=$XDG_RUNTIME_DIR/sputnik-download
+if [ -s "$s" ]; then read -r port secret pid < "$s"; kill -0 "$pid" 2>/dev/null && exit 0; fi
+umask 077
+port=$((20000 + RANDOM % 20000)); secret=$(head -c 18 /dev/urandom | base64 | tr -dc A-Za-z0-9)
+conf=$XDG_RUNTIME_DIR/sputnik-download.conf
+printf 'rpc-secret=%s\n' "$secret" > "$conf"       # in a private file, so the token never shows in the process list
+d=$(xdg-user-dir DOWNLOAD 2>/dev/null || echo "$HOME/Downloads"); mkdir -p "$d"
+ses=$HOME/.local/state/sputnik/downloads.session; mkdir -p "${ses%/*}"; touch "$ses"
+setsid aria2c --conf-path="$conf" --enable-rpc --rpc-listen-all=false --rpc-listen-port="$port" --rpc-allow-origin-all=false \
+    --dir="$d" --max-concurrent-downloads=3 --split=4 --max-connection-per-server=4 --min-split-size=2M --continue=true \
+    --allow-overwrite=false --auto-file-renaming=true --file-allocation=none --check-certificate=true --follow-torrent=false --follow-metalink=false \
+    --input-file="$ses" --save-session="$ses" --save-session-interval=20 --max-download-result=100 --quiet >/dev/null 2>&1 &
+pid=$!
+echo "$port $secret $pid" > "$s"
+# idle watcher
+( idle=0
+  while kill -0 "$pid" 2>/dev/null; do
+      sleep 15
+      n=$(curl -s -m 4 -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"aria2.getGlobalStat\",\"params\":[\"token:$secret\"]}" "http://127.0.0.1:$port/jsonrpc" | grep -oE '"num(Active|Waiting)":"[0-9]+"' | grep -vc '"0"')
+      if [ "${n:-0}" -eq 0 ]; then idle=$((idle + 15)); else idle=0; fi
+      [ $idle -ge 120 ] && kill "$pid"
+  done; rm -f "$s" "$conf" ) >/dev/null 2>&1 &
+disown -a
+exit 0
