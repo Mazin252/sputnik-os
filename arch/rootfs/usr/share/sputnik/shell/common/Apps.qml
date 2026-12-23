@@ -59,12 +59,16 @@ Singleton {
     FileView { path: /^Sputnik/.test(Config.d.iconTheme) ? "/usr/share/icons/" + Config.d.iconTheme + "/names" : ""; blockLoading: true; printErrors: false
         onLoaded: { const m = {}; for (const l of text().split("\n")) { const i = l.indexOf("/"); if (i > 0 && !m[l.slice(i + 1)]) m[l.slice(i + 1)] = l + ".svg" } root.styled = m }
         onLoadFailed: root.styled = ({}) }
+    // Icon folders are only read at sign-in. A program installed since then has the picture the App Store shows.
+    property var shop: ({})
+    FileView { path: "/usr/share/sputnik/store/apps.json"; printErrors: false
+        onLoaded: { const m = {}; try { for (const a of JSON.parse(text()).apps) if (a.icon !== "-") m[a.desk] = m[a.icon] = "file://" + Config.cacheDir + "/store/" + a.icon + ".png" } catch (e) { console.warn("apps.json", e) } root.shop = m } }
     function iconFor(name) {
         if (!name) return ""
         if (name.startsWith("/")) return "file://" + name
         if (name.startsWith("file:") || name.startsWith("image:")) return name
         if (styled[name]) return "file:///usr/share/icons/" + Config.d.iconTheme + "/scalable/" + styled[name]
-        return Quickshell.iconPath(name, true) || Quickshell.iconPath("application-x-executable", true)
+        return Quickshell.iconPath(name, true) || shop[name] || Quickshell.iconPath("application-x-executable", true)
     }
     function search(q) {
         q = q.trim().toLowerCase(); if (!q) return []
