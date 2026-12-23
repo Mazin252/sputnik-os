@@ -55,3 +55,6 @@ jobs:
           echo "from $rc"; gh release download "$rc" -D files; cd files; sha256sum -c SHA256SUMS
       - name: Publish
         run: gh release create "$TAG" files/* --latest --title "Sputnik OS ${TAG#v}" --notes-file "arch/docs/releases/$TAG.md"
+      - name: Remove the test releases of this version
+        run: |
+          gh release list --limit 50 --json tagName -q '.[].tagName' | { grep -E "^${TAG//./\\.}-rc[0-9]+$" || true; } | while read -r rc; do gh release delete "$rc" --cleanup-tag --yes </dev/null; done
