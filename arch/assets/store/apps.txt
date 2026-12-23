@@ -1,0 +1,53 @@
+# The app store's list: name | category | source | package(s) or Flathub id | desktop entry | Flathub id (for the icon) | English | Arabic
+# source: arch = official Arch repositories, flathub = flathub.org. store.py checks that all of them exist and writes apps.json.
+Steam | games | flathub | com.valvesoftware.Steam | com.valvesoftware.Steam | com.valvesoftware.Steam | The biggest game shop, also runs many Windows games | أكبر متجر ألعاب، ويشغّل كثيرًا من ألعاب ويندوز
+Roblox (Sober) | games | flathub | org.vinegarhq.Sober | org.vinegarhq.Sober | org.vinegarhq.Sober | Play Roblox | العب روبلوكس
+Minecraft (Prism) | games | arch | prismlauncher | org.prismlauncher.PrismLauncher | org.prismlauncher.PrismLauncher | Minecraft launcher with mods; needs your Minecraft account | مشغّل ماينكرافت مع المودات، يحتاج حسابك في ماينكرافت
+Heroic | games | flathub | com.heroicgameslauncher.hgl | com.heroicgameslauncher.hgl | com.heroicgameslauncher.hgl | Games from Epic, GOG and Amazon | ألعاب Epic وGOG وAmazon
+Lutris | games | arch | lutris | net.lutris.Lutris | net.lutris.Lutris | All your games in one place | كل ألعابك في مكان واحد
+Bottles | games | flathub | com.usebottles.bottles | com.usebottles.bottles | com.usebottles.bottles | Run Windows programs and games | شغّل برامج وألعاب ويندوز
+RetroArch | games | arch | retroarch | com.libretro.RetroArch | org.libretro.RetroArch | Classic console games | ألعاب الأجهزة القديمة
+Discord | chat | arch | discord | discord | com.discordapp.Discord | Voice, video and text chat | محادثة صوتية ومرئية وكتابية
+Telegram | chat | arch | telegram-desktop | org.telegram.desktop | org.telegram.desktop | Fast messages | مراسلة سريعة
+WhatsApp (ZapZap) | chat | flathub | com.rtosta.zapzap | com.rtosta.zapzap | com.rtosta.zapzap | WhatsApp on the desktop | واتساب على الحاسوب
+Signal | chat | arch | signal-desktop | signal | org.signal.Signal | Private messages | مراسلة خاصة
+Zoom | chat | flathub | us.zoom.Zoom | us.zoom.Zoom | us.zoom.Zoom | Video meetings | اجتماعات بالفيديو
+Slack | chat | flathub | com.slack.Slack | com.slack.Slack | com.slack.Slack | Chat for teams | محادثة لفرق العمل
+Thunderbird | chat | arch | thunderbird | org.mozilla.Thunderbird | org.mozilla.Thunderbird | Mail and calendar | البريد والتقويم
+Google Chrome | web | flathub | com.google.Chrome | com.google.Chrome | com.google.Chrome | Google's browser | متصفح جوجل
+Brave | web | flathub | com.brave.Browser | com.brave.Browser | com.brave.Browser | Browser that blocks ads | متصفح يحجب الإعلانات
+Microsoft Edge | web | flathub | com.microsoft.Edge | com.microsoft.Edge | com.microsoft.Edge | Microsoft's browser | متصفح مايكروسوفت
+Chromium | web | arch | chromium | chromium | org.chromium.Chromium | The open browser Chrome is made from | المتصفح المفتوح الذي بُني عليه كروم
+qBittorrent | web | arch | qbittorrent | org.qbittorrent.qBittorrent | org.qbittorrent.qBittorrent | Torrent downloads | تنزيل ملفات التورنت
+Spotify | media | flathub | com.spotify.Client | com.spotify.Client | com.spotify.Client | Music and podcasts | موسيقى وبودكاست
+VLC | media | arch | vlc vlc-plugins-all | vlc | org.videolan.VLC | Plays every video and song | يشغّل كل فيديو وأغنية
+OBS Studio | media | arch | obs-studio | com.obsproject.Studio | com.obsproject.Studio | Streaming and recording | بث وتسجيل
+Audacity | media | arch | audacity | audacity | org.audacityteam.Audacity | Record and edit sound | تسجيل الصوت وتحريره
+Kdenlive | media | arch | kdenlive | org.kde.kdenlive | org.kde.kdenlive | Edit videos | تحرير الفيديو
+Shotcut | media | arch | shotcut | org.shotcut.Shotcut | org.shotcut.Shotcut | Simple video editor | محرر فيديو بسيط
+HandBrake | media | arch | handbrake | fr.handbrake.ghb | fr.handbrake.ghb | Make videos smaller | تصغير حجم الفيديو
+GIMP | create | arch | gimp | gimp | org.gimp.GIMP | Edit photos | تحرير الصور
+Krita | create | arch | krita | org.kde.krita | org.kde.krita | Digital painting | الرسم الرقمي
+Inkscape | create | arch | inkscape | org.inkscape.Inkscape | org.inkscape.Inkscape | Logos and vector drawings | شعارات ورسوم متجهة
+Blender | create | arch | blender | blender | org.blender.Blender | 3D models and animation | نماذج ثلاثية الأبعاد وتحريك
+darktable | create | arch | darktable | org.darktable.darktable | org.darktable.Darktable | Develop raw photos | معالجة صور الكاميرا الخام
+LibreOffice | office | arch | libreoffice-fresh | libreoffice-startcenter | org.libreoffice.LibreOffice | Documents, sheets and slides | مستندات وجداول وعروض
+ONLYOFFICE | office | flathub | org.onlyoffice.desktopeditors | org.onlyoffice.desktopeditors | org.onlyoffice.desktopeditors | Looks and works much like Microsoft Office | يشبه مايكروسوفت أوفيس كثيرًا
+Obsidian | office | arch | obsidian | obsidian | md.obsidian.Obsidian | Linked notes | ملاحظات مترابطة
+Okular | office | arch | okular | org.kde.okular | org.kde.okular | Read and mark PDF files | قراءة ملفات PDF والتعليق عليها
+Xournal++ | office | arch | xournalpp | com.github.xournalpp.xournalpp | com.github.xournalpp.xournalpp | Handwritten notes | ملاحظات بخط اليد
+calibre | office | arch | calibre | calibre-gui | com.calibre_ebook.calibre | Your e-book library | مكتبة كتبك الإلكترونية
+Anki | office | flathub | net.ankiweb.Anki | net.ankiweb.Anki | net.ankiweb.Anki | Flash cards for studying | بطاقات للمذاكرة
+VS Code | dev | flathub | com.visualstudio.code | com.visualstudio.code | com.visualstudio.code | Code editor | محرر الأكواد
+Roblox Studio (Vinegar) | dev | flathub | org.vinegarhq.Vinegar | org.vinegarhq.Vinegar | org.vinegarhq.Vinegar | Make Roblox games | اصنع ألعاب روبلوكس
+Godot | dev | arch | godot | org.godotengine.Godot | org.godotengine.Godot | Make 2D and 3D games | اصنع ألعابًا ثنائية وثلاثية الأبعاد
+GitHub Desktop | dev | flathub | io.github.shiftey.Desktop | io.github.shiftey.Desktop | io.github.shiftey.Desktop | GitHub without commands | جيت هب بلا أوامر
+Android Studio | dev | flathub | com.google.AndroidStudio | com.google.AndroidStudio | com.google.AndroidStudio | Make Android apps | اصنع تطبيقات أندرويد
+Postman | dev | flathub | com.getpostman.Postman | com.getpostman.Postman | com.getpostman.Postman | Test web APIs | اختبار واجهات الويب
+Bitwarden | tools | arch | bitwarden | bitwarden | com.bitwarden.desktop | Password manager | مدير كلمات المرور
+KeePassXC | tools | arch | keepassxc | org.keepassxc.KeePassXC | org.keepassxc.KeePassXC | Passwords kept only on this computer | كلمات مرور محفوظة على هذا الجهاز فقط
+LocalSend | tools | flathub | org.localsend.localsend_app | org.localsend.localsend_app | org.localsend.localsend_app | Send files to your phone over Wi-Fi | أرسل الملفات إلى هاتفك عبر الواي فاي
+RustDesk | tools | flathub | com.rustdesk.RustDesk | com.rustdesk.RustDesk | com.rustdesk.RustDesk | Help someone on their computer | ساعد شخصًا على حاسوبه عن بُعد
+Disks | tools | arch | gnome-disk-utility | org.gnome.DiskUtility | - | Change disk partitions | تعديل أقسام القرص
+FileZilla | tools | arch | filezilla | filezilla | org.filezillaproject.Filezilla | Files on a server (FTP) | ملفات على خادم (FTP)
+Flatseal | tools | flathub | com.github.tchx84.Flatseal | com.github.tchx84.Flatseal | com.github.tchx84.Flatseal | What each Flathub app may use | صلاحيات تطبيقات Flathub

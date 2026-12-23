@@ -10,6 +10,7 @@ Singleton {
     readonly property string hidden: "special:minimized"
     readonly property var windows: Hyprland.toplevels.values
     readonly property var active: Hyprland.activeToplevel
+    readonly property string monitorName: Hyprland.focusedMonitor?.name ?? ""
     readonly property int workspace: Hyprland.focusedWorkspace?.id ?? 1
     readonly property var workspaces: [...Hyprland.workspaces.values].filter(w => w.id > 0).sort((a, b) => a.id - b.id)
     readonly property bool fullscreen: (Hyprland.focusedWorkspace?.hasFullscreen ?? false) && (active?.lastIpcObject?.fullscreen ?? 0) >= 2

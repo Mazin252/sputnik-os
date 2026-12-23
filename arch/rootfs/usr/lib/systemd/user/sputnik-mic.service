@@ -1,0 +1,13 @@
+[Unit]
+Description=Sputnik clean microphone (noise removal)
+After=pipewire.service wireplumber.service
+BindsTo=pipewire.service
+PartOf=sputnik-session.target
+ConditionPathExists=/usr/lib/ladspa/librnnoise_ladspa.so
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/pipewire -c /usr/share/sputnik/audio/clean-mic.conf
+Restart=on-failure
+RestartSec=2
+Slice=session.slice

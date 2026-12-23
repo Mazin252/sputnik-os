@@ -122,6 +122,7 @@ end
 -- always-visible surfaces animate themselves; popups are animated by the compositor, blur included
 hl.layer_rule({ name = "shell-own-motion", match = { namespace = "^sputnik-(bar|dock|desktop|wallpaper|notify)$" }, no_anim = true })
 hl.layer_rule({ name = "popup-motion", match = { namespace = "^sputnik-popup$" }, animation = "popin 94%" })
+hl.layer_rule({ name = "snip-motion", match = { namespace = "^sputnik-snip$" }, no_anim = true })   -- shows a still picture of the screen: nothing may move
 hl.layer_rule({ name = "overlay-motion", match = { namespace = "^sputnik-overlay$" }, animation = "fade" })
 
 ---------------------------------------------------------------- windows
@@ -509,7 +510,7 @@ local act = {
     minimize = function() Sputnik.minimize() end, fullscreen = function() Sputnik.f11() end, float = hl.dsp.window.float({ action = "toggle" }),
     overview = shell("overview"), wsprev = hl.dsp.focus({ workspace = "r-1" }), wsnext = hl.dsp.focus({ workspace = "r+1" }),
     toprev = hl.dsp.window.move({ workspace = "r-1" }), tonext = hl.dsp.window.move({ workspace = "r+1" }),
-    shot = shell("screenshot-full"), shotarea = shell("screenshot-region"), record = shell("record"),
+    shot = shell("screenshot-full"), shotwin = shell("screenshot-window"), shotarea = shell("snip"), record = shell("record"),
 }
 act.fullscreen2 = function() Sputnik.fullscreen() end
 local mine, repeats = opt("keys", {}), { wsprev = true, wsnext = true }      -- not Alt + Shift + Tab: its release is missed and it would repeat by itself

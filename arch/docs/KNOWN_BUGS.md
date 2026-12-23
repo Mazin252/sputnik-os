@@ -46,3 +46,12 @@ narrow screens · faint line across large Sputnik stars.
 | R18 | Wi-Fi with a company login (802.1X) or WEP cannot be set up in the dialog; `nmtui` in the terminal can | open |
 | R19 | NetworkManager stores Wi-Fi passwords in files only root can read, as on every Linux desktop; the disk is not encrypted | by design |
 | R20 | `native/vm-context.c` works around Mesa's VMware driver | workaround |
+
+## Known in 0.8.0
+| ID | Problem | Status |
+|---|---|---|
+| R30 | The microphone filter and the recorder were tested in virtual machines with a simulated microphone, NOT on real laptops or headsets | needs reports |
+| R31 | Updates of Sputnik are protected by HTTPS and a checksum. They are not signed with a key of their own | open |
+| R32 | Of the 51 apps in the store, all were checked to exist; only a few were installed and started (FileZilla, Disks, LocalSend). Games: NOT TESTED | needs reports |
+| R33 | Apps from Flathub bring their own libraries: the first one downloads several hundred MB | by design |
+| R34 | Android Studio, Steam and other large programs need far more free space than a small Sputnik partition has | by design |

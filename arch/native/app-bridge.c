@@ -11,6 +11,10 @@
  *    the window. (foot draws its title bar outside the window, where Hyprland 0.57 neither places nor clicks it right, so
  *    the terminal is xfce4-terminal.)
  *
+ * 3. Copy and paste in the terminal with the usual keys: Ctrl + V pastes, and Ctrl + C copies when text is selected; without a
+ *    selection it stops the running command, as always. Both go through the terminal's own Ctrl + Shift + C / V, so its warning
+ *    before pasting several commands stays. SPUTNIK_TERMINAL_KEYS=0 switches this off.
+ *
  * The library does not link libwayland-client. In a program without Wayland nothing here is ever called. Cost per
  * Wayland request: one walk over its signature (a few characters).
  */
@@ -160,4 +164,47 @@ int wl_proxy_add_listener(struct wl_proxy *p, void (**impl)(void), void *data)
             }
     }
     return real(p, impl, data);
+}
+
+/* ---- 3. Ctrl + C and Ctrl + V in the terminal --------------------------------------------------------------------- */
+/* The beginning of GdkEventKey (GTK 3; its layout is part of the public ABI) */
+struct key_event { int type; void *window; signed char send_event; uint32_t time; unsigned state; unsigned keyval; int length;
+                   char *string; uint16_t hardware_keycode; uint8_t group; unsigned is_modifier : 1; };
+/* the key codes are places on the keyboard: this also works with the Arabic layout */
+enum { SHIFT = 1 << 0, CTRL = 1 << 2, ALT = 1 << 3, SUPER = 1 << 26, KEY_C = 46 + 8, KEY_V = 47 + 8 };
+
+static int terminal_key(void *vte, struct key_event *e, void *unused)
+{
+    (void)unused;
+    static void *(*toplevel)(void *);
+    static int (*activate)(void *, unsigned, unsigned), (*selected)(void *);
+    static void (*unselect)(void *);
+    if (!activate) {
+        toplevel = dlsym(RTLD_DEFAULT, "gtk_widget_get_toplevel"); selected = dlsym(RTLD_DEFAULT, "vte_terminal_get_has_selection");
+        unselect = dlsym(RTLD_DEFAULT, "vte_terminal_unselect_all"); activate = dlsym(RTLD_DEFAULT, "gtk_accel_groups_activate");
+    }
+    if (!activate || !toplevel || !selected || !unselect) return 0;
+    if ((e->state & (SHIFT | CTRL | ALT | SUPER)) != CTRL) return 0;
+    if (e->hardware_keycode == KEY_V) return activate(toplevel(vte), 'v', CTRL | SHIFT);
+    if (e->hardware_keycode == KEY_C && selected(vte) && activate(toplevel(vte), 'c', CTRL | SHIFT)) { unselect(vte); return 1; }
+    return 0;
+}
+
+/* xfce4-terminal calls this for every terminal it makes, and again when its settings change */
+void vte_terminal_set_scrollback_lines(void *vte, long lines)
+{
+    static void (*real)(void *, long);
+    static void *(*get)(void *, const char *);
+    static void (*set)(void *, const char *, void *);
+    static unsigned long (*connect_)(void *, const char *, void (*)(void), void *, void *, int);
+    if (!real) {
+        real = dlsym(RTLD_NEXT, "vte_terminal_set_scrollback_lines");
+        get = dlsym(RTLD_DEFAULT, "g_object_get_data"); set = dlsym(RTLD_DEFAULT, "g_object_set_data");
+        connect_ = dlsym(RTLD_DEFAULT, "g_signal_connect_data");
+    }
+    if (real) real(vte, lines);
+    const char *off = getenv("SPUTNIK_TERMINAL_KEYS");
+    if ((off && strcmp(off, "0") == 0) || !get || !set || !connect_ || get(vte, "sputnik-keys")) return;
+    set(vte, "sputnik-keys", (void *)1);
+    connect_(vte, "key-press-event", (void (*)(void))terminal_key, NULL, NULL, 0);
 }

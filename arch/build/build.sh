@@ -45,7 +45,7 @@ find "$STAGE/usr/bin" -type f -exec chmod 755 {} +; chmod 755 "$STAGE"/usr/lib/s
 grep -rlE '^#!' "$STAGE/usr/lib/sputnik" "$STAGE/usr/lib/initcpio" 2>/dev/null | xargs -r chmod 755
 id builder &>/dev/null || useradd -m builder
 PB=$WORK/pkg; mkdir -p "$PB"; cp "$SRC/build/PKGBUILD" "$SRC/build/sputnik-desktop.install" "$PB/"; chown -R builder "$PB"
-VER=$(date +0.7.0.%y%m%d%H%M); sed -i "s/^pkgver=.*/pkgver=$VER/" "$PB/PKGBUILD"
+VER=$(date +0.8.0.%y%m%d%H%M); sed -i "s/^pkgver=.*/pkgver=$VER/" "$PB/PKGBUILD"
 rm -f /build/repo/sputnik-desktop-*
 su builder -c "cd '$PB' && SPUTNIK_STAGE='$STAGE' PKGEXT=.pkg.tar.zst makepkg -fd --nodeps" 2>&1 | tail -4
 cp "$PB"/*.pkg.tar.zst /build/repo/; rm -f /build/repo/sputnik.*; repo-add -q /build/repo/sputnik.db.tar.gz /build/repo/*.pkg.tar.zst
@@ -85,7 +85,7 @@ if ((DEV)); then
 fi
 
 step "mkarchiso"
-NAME=Sputnik_OS_0.7.0_amd64; ((DEV)) && NAME=${NAME}-DEV
+NAME=Sputnik_OS_0.8.0_amd64; ((DEV)) && NAME=${NAME}-DEV
 rm -f "$OUT"/*.iso
 mkarchiso -v -w "$WORK/iso" -o "$OUT" "$P"
 mv "$OUT"/Sputnik_Zero_Gravity-*.iso "$OUT/$NAME.iso"

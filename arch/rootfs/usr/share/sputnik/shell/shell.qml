@@ -34,6 +34,7 @@ ShellRoot {
             SnapPreview { screen: modelData; mon: modelData.name }
             Switcher { screen: modelData; mon: modelData.name }
             CtxMenu { screen: modelData }
+            Snip { screen: modelData; mon: modelData.name }
         }
     }
     Toasts {}
@@ -52,7 +53,8 @@ ShellRoot {
     GlobalShortcut { appid: "sputnik"; name: "record"; description: "Record the screen"; onPressed: Actions.record() }
     GlobalShortcut { appid: "sputnik"; name: "lock"; description: "Lock"; onPressed: LockState.locking = true }
     GlobalShortcut { appid: "sputnik"; name: "screenshot-full"; description: "Screenshot"; onPressed: Actions.screenshot("full") }
-    GlobalShortcut { appid: "sputnik"; name: "screenshot-region"; description: "Screenshot of an area"; onPressed: Actions.screenshot("region") }
+    GlobalShortcut { appid: "sputnik"; name: "screenshot-window"; description: "Screenshot of the window in front"; onPressed: Actions.screenshot("window") }
+    GlobalShortcut { appid: "sputnik"; name: "snip"; description: "Snipping tool"; onPressed: Snipper.start(false) }
     GlobalShortcut { appid: "sputnik"; name: "media-toggle"; description: "Play or pause"; onPressed: Media.toggle() }
     GlobalShortcut { appid: "sputnik"; name: "media-next"; description: "Next"; onPressed: Media.next() }
     GlobalShortcut { appid: "sputnik"; name: "media-previous"; description: "Previous"; onPressed: Media.previous() }
@@ -66,7 +68,8 @@ ShellRoot {
     IpcHandler { target: "power"; function toggle() { Panels.toggle("power") } }
     IpcHandler { target: "lock"; function lock() { LockState.locking = true } }
     IpcHandler { target: "media"; function toggle() { Media.toggle() } function next() { Media.next() } function previous() { Media.previous() } }
-    IpcHandler { target: "screenshot"; function full() { Actions.screenshot("full") } function region() { Actions.screenshot("region") } }
+    IpcHandler { target: "screenshot"; function full() { Actions.screenshot("full") } function region() { Snipper.start(false) } function record() { Snipper.start(true) } function mode(m: string) { Snipper.mode = m } function state(): string { return JSON.stringify({ open: Snipper.open, mode: Snipper.mode, record: Snipper.record, recording: Actions.recording }) } }
+    IpcHandler { target: "dock"; function add(id: string): string { if (!Apps.byId(id)) return "unknown"; if (!Config.d.dockApps.includes(id)) Config.d.dockApps = [...Config.d.dockApps, id]; return "ok" } function remove(id: string) { Config.d.dockApps = Config.d.dockApps.filter(x => x !== id) } }
     IpcHandler {
         target: "desktop"
         function edit() { Panels.editing = !Panels.editing }
@@ -117,7 +120,17 @@ ShellRoot {
     IpcHandler { target: "frames"; function start() { FrameLog.start() } function report(): string { return FrameLog.report() } }
     IpcHandler { target: "shelf"; function add(path: string) { Local.shelfAdd([path]) } }
 
+    // the clean microphone is a small service of its own: it stays while the shell restarts, so that no call is cut off
+    Process { id: micService; command: ["systemctl", "--user", Config.d.micClean ? "start" : "stop", "sputnik-mic.service"] }
+    Connections { target: Config.d; function onMicCleanChanged() { micService.running = true } }
+    // once a day: is there a new Sputnik? Asks GitHub for one small file, nothing about this computer is sent
+    Process { id: newer; command: ["/usr/lib/sputnik/self-update", "check"]
+        stdout: StdioCollector { onStreamFinished: { const m = /^latest (.+)$/m.exec(text); if (!m || !/^newer yes$/m.test(text) || Config.d.updateSeen === m[1]) return; Config.d.updateSeen = m[1]
+            tell.command = ["sh", "-c", 'a=$(timeout 120 notify-send -a "Sputnik OS" -i sputnik-store -A default="$3" -A open="$3" "$1" "$2"); [ -n "$a" ] && exec sputnik-app software updates', "x", qsTr("Sputnik %1 is ready").arg(m[1]), qsTr("Update from the App Store, on the Updates page."), qsTr("Show")]; tell.running = true } } }
+    Process { id: tell }
+    Timer { interval: 90000; running: Config.d.updateCheck && Date.now() - Config.d.updateAsked > 72000000; onTriggered: { Config.d.updateAsked = Date.now(); newer.running = true } }
+
     // first start of a new account: the welcome window
     Timer { running: !Config.d.firstRunDone; interval: 2600; onTriggered: if (!Config.d.firstRunDone) Actions.app("welcome") }
-    Component.onCompleted: { Perf.desktopShell = true; HyprSettings.enabled = true; Clip.active = true; Walls.active = true; Actions.night = true }
+    Component.onCompleted: { Perf.desktopShell = true; micService.running = true; HyprSettings.enabled = true; Clip.active = true; Walls.active = true; Actions.night = true }
 }

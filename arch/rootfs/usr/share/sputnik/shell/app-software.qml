@@ -25,19 +25,58 @@ ShellRoot {
         id: tx
         stdout: SplitParser { onRead: l => shell.log = (shell.log + l + "\n").slice(-9000) }
         stderr: SplitParser { onRead: l => shell.log = (shell.log + l + "\n").slice(-9000) }
-        onExited: c => { shell.jobCode = c; shell.refreshInstalled(); if (shell.sel) shell.open(shell.sel) }
+        onExited: c => { shell.jobCode = c; shell.refreshInstalled(); if (shell.sel) shell.open(shell.sel); if (shell.selfRunning) { shell.selfRunning = false; own.go() } shell.stepped(c) }
     }
+    property bool selfRunning: false
+    function updateSelf() { if (tx.running) return; job = qsTr("Updating Sputnik"); log = ""; jobCode = -1; selfRunning = true; tx.command = ["pkexec", "/usr/lib/sputnik/self-update", "apply"]; tx.running = true; win.page = "activity" }
     function run(name, args) { if (tx.running) return; job = name; log = ""; jobCode = -1; tx.command = ["pkexec", "/usr/lib/sputnik/pkg", ...args]; tx.running = true; win.page = "activity" }
-    Component.onCompleted: { refreshInstalled(); const p = Quickshell.env("SPUTNIK_PAGE"); if (p && !["updates", "installed", "find", "activity", "aur"].includes(p)) { query = p; win.page = "find" } }
+    Component.onCompleted: { refreshInstalled(); const p = Quickshell.env("SPUTNIK_PAGE"); if (p && !["store", "updates", "installed", "find", "activity", "aur"].includes(p)) { query = p; win.page = "find" } }
+
+    // ---- the store: one click for each program of assets/store/apps.txt
+    property var apps: []
+    property var flat: ({})                // installed from Flathub
+    property var queue: []                 // waiting; the first one is being worked on
+    property string failed: ""
+    readonly property var now: queue[0] ?? null
+    readonly property string pictures: Config.cacheDir + "/store/"
+    property int stamp: 0
+    readonly property var cats: [["all", qsTr("All"), "apps"], ["games", qsTr("Games"), "sports_esports"], ["chat", qsTr("Chat"), "chat"], ["web", qsTr("Internet"), "language"], ["media", qsTr("Music and video"), "play_circle"], ["create", qsTr("Create"), "palette"], ["office", qsTr("Office and study"), "description"], ["dev", qsTr("Develop"), "code"], ["tools", qsTr("Tools"), "build"]]
+    function has(a) { return a.src === "flathub" ? !!flat[a.pkg] : a.pkg.split(" ").every(p => installedNames[p]) }
+    function waiting(a) { return queue.some(q => q.app.pkg === a.pkg) }
+    function want(a, what) { if (waiting(a)) return; failed = ""; queue = [...queue, { app: a, what: what }]; step() }
+    function step() {
+        if (!now || tx.running) return
+        const a = now.app, add = now.what === "install"
+        job = (add ? qsTr("Installing ") : qsTr("Removing ")) + a.name; log = ""; jobCode = -1
+        tx.command = a.src === "flathub" ? ["/usr/lib/sputnik/store", add ? "install" : "remove", a.pkg] : ["pkexec", "/usr/lib/sputnik/pkg", add ? "install" : "remove", ...(add ? a.pkg.split(" ") : [a.pkg.split(" ")[0]])]
+        tx.running = true
+    }
+    function stepped(code) {
+        const q = now; if (!q) return
+        queue = queue.slice(1)
+        if (code !== 0) failed = q.app.pkg
+        else if (q.what === "install") { tellDone.app = q.app; tellDone.restart() } else if (q.app.desk) Quickshell.execDetached(["sputnik-ipc", "dock", "remove", q.app.desk])
+        refreshFlat(); Qt.callLater(step)
+    }
+    // the new program goes onto the dock, and a notification offers to open it
+    Timer { id: tellDone; property var app; interval: 1500; onTriggered: { if (Config.d.storeDock) Quickshell.execDetached(["sputnik-ipc", "dock", "add", app.desk]); Quickshell.execDetached(["sh", "-c", 'a=$(timeout 60 notify-send -a "$4" -i sputnik-store -A default="$2" -A open="$2" "$1"); [ -n "$a" ] && exec gtk-launch "$3"', "x", qsTr("%1 is installed").arg(app.name), qsTr("Open"), app.desk, qsTr("App Store")]) } }
+    function refreshFlat() { fl.go(["/usr/lib/sputnik/store", "list"]) }
+    Run { id: fl; onDone: o => { const m = {}; for (const n of o.trim().split("\n")) if (n) m[n] = 1; shell.flat = m } }
+    Run { id: pics; auto: true; command: ["/usr/lib/sputnik/store", "icons"]; onDone: shell.stamp++ }
+    FileView { path: "/usr/share/sputnik/store/apps.json"; blockLoading: true; onLoaded: { try { shell.apps = JSON.parse(text()).apps } catch (e) { console.warn("apps.json", e) } shell.refreshFlat() } }
+    // ---- Sputnik itself
+    property var self: ({})
+    Run { id: own; auto: true; command: ["/usr/lib/sputnik/self-update", "check"]; onDone: (o, c) => { const v = k => (new RegExp("^" + k + " (.*)$", "m").exec(o) ?? [])[1] ?? ""; shell.self = { have: v("installed"), latest: v("latest"), newer: v("newer") === "yes", size: +v("size"), notes: o.split("\n").filter(l => l.startsWith("note ")).map(l => l.slice(5)), code: c } } }
 
     AppWindow {
         id: win
-        name: qsTr("Software")
+        name: qsTr("App Store")
         iconName: "sputnik-store"
-        w: 1060; h: 700
-        page: ["updates", "installed"].includes(Quickshell.env("SPUTNIK_PAGE")) ? Quickshell.env("SPUTNIK_PAGE") : "find"
+        w: 1120; h: 740
+        page: ["updates", "installed", "find", "activity", "aur"].includes(Quickshell.env("SPUTNIK_PAGE")) ? Quickshell.env("SPUTNIK_PAGE") : "store"
         pages: [
-            { id: "find", name: qsTr("Find software"), icon: "search", page: find },
+            { id: "store", name: qsTr("Discover"), icon: "shopping_bag", page: store },
+            { id: "find", name: qsTr("All packages"), icon: "search", page: find },
             { id: "installed", name: qsTr("Installed"), icon: "check_circle", page: installed },
             { id: "updates", name: qsTr("Updates"), icon: "update", page: updates },
             { id: "activity", name: qsTr("Activity"), icon: "receipt_long", page: activity },
@@ -65,6 +104,44 @@ ShellRoot {
                 T { anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } text: shell.installedNames[modelData.name] ? qsTr("Installed") : modelData.repo; size: 12; dim: true } Tap { id: rt; anchors.fill: parent; onClicked: shell.open(modelData) } }
             T { visible: lv.count === 0; anchors.centerIn: parent; text: lv.empty; dim: true } }
 
+        component AppCard: Rectangle {
+            id: card
+            required property var modelData
+            readonly property bool have: shell.has(modelData)
+            readonly property bool busy: shell.waiting(modelData)
+            readonly property bool active_: shell.now?.app.pkg === modelData.pkg
+            height: 92; radius: 16; color: ct.hot ? Theme.hover : Theme.fill; border.width: 1; border.color: shell.failed === modelData.pkg ? Theme.error : Theme.line
+            Behavior on color { ColorAnimation { duration: Motion.hover } }
+            Tap { id: ct; anchors.fill: parent; cursorShape: Qt.ArrowCursor }
+            Rectangle { id: pic; anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter } width: 56; height: 56; radius: 14
+                color: img.status === Image.Ready ? "transparent" : Qt.hsva((card.modelData.name.charCodeAt(0) * 37 + card.modelData.name.length * 53) % 360 / 360, 0.5, 0.62, 1)
+                T { visible: img.status !== Image.Ready; anchors.centerIn: parent; text: card.modelData.name[0]; size: 24; weight: 700; color: "#ffffff" }
+                Image { id: img; anchors.fill: parent; asynchronous: true; mipmap: true; sourceSize: Qt.size(128, 128); fillMode: Image.PreserveAspectFit; source: shell.stamp >= 0 && !pics.running ? "file://" + shell.pictures + card.modelData.icon + ".png" : "" } }
+            Column { anchors { left: pic.right; leftMargin: 14; right: act.left; rightMargin: 10; verticalCenter: parent.verticalCenter } spacing: 2
+                T { width: parent.width; text: card.modelData.name; size: 14; weight: 620 }
+                T { width: parent.width; text: shell.failed === card.modelData.pkg ? qsTr("That did not work. See Activity.") : Lang.code === "ar" ? card.modelData.ar : card.modelData.en; size: 12; dim: true; color: shell.failed === card.modelData.pkg ? Theme.error : Theme.text2; wrapMode: Text.Wrap; maximumLineCount: 2 } }
+            Row { id: act; anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter } spacing: 2
+                Btn { visible: !card.have && !card.busy; text: qsTr("Install"); kind: "accent"; size: 34; onClicked: shell.want(card.modelData, "install") }
+                Btn { visible: card.have && !card.busy; text: qsTr("Open"); kind: "fill"; size: 34; onClicked: { const e = Apps.byId(card.modelData.desk); if (e) Apps.launch(e); else Apps.run(["gtk-launch", card.modelData.desk]) } }
+                Btn { visible: card.have && !card.busy; icon: "delete"; size: 34; tint: Theme.text2; onClicked: shell.want(card.modelData, "remove") }
+                Row { visible: card.busy; spacing: 6; Icon { visible: card.active_; name: "sync"; size: 18; color: Theme.accent; anchors.verticalCenter: parent.verticalCenter; RotationAnimation on rotation { running: card.active_ && win.visible; from: 0; to: 360; duration: 1400; loops: Animation.Infinite } }
+                    T { text: !card.active_ ? qsTr("Waiting") : shell.now?.what === "remove" ? qsTr("Removing…") : qsTr("Installing…"); size: 12; dim: true; anchors.verticalCenter: parent.verticalCenter } } }
+        }
+        Component { id: store; Item {
+            id: st
+            property string cat: "all"
+            property string q: ""
+            readonly property var list: shell.apps.filter(a => (cat === "all" || a.cat === cat) && (!q || (a.name + " " + a.en + " " + a.ar).toLowerCase().includes(q)))
+            Field { id: sf; anchors { left: parent.left; leftMargin: 20; right: dk.left; rightMargin: 16 } height: 42; icon: "search"; hint: qsTr("What are you looking for?"); onEdited: t => st.q = t.trim().toLowerCase(); Component.onCompleted: input.forceActiveFocus() }
+            Row { id: dk; anchors { right: parent.right; rightMargin: 20; verticalCenter: sf.verticalCenter } spacing: 10; T { text: qsTr("Put new apps on the dock"); size: 12; dim: true; anchors.verticalCenter: parent.verticalCenter } Toggle { on: Config.d.storeDock; onToggled: v => Config.d.storeDock = v } }
+            Flow { id: cf; anchors { left: parent.left; right: parent.right; top: sf.bottom; margins: 20; topMargin: 12 } spacing: 6
+                Repeater { model: shell.cats; Btn { required property var modelData; size: 32; kind: "fill"; icon: modelData[2]; text: modelData[1]; checked: st.cat === modelData[0]; onClicked: st.cat = modelData[0] } } }
+            GridView { id: gv; anchors { left: parent.left; right: parent.right; top: cf.bottom; bottom: parent.bottom; leftMargin: 20; rightMargin: 10; topMargin: 14; bottomMargin: 10 } clip: true; boundsBehavior: Flickable.StopAtBounds
+                readonly property int n: Math.max(1, Math.floor(width / 330)); cellWidth: Math.floor(width / n); cellHeight: 102
+                model: ScriptModel { values: st.list; objectProp: "pkg" }
+                delegate: Item { id: cell; required property var modelData; width: gv.cellWidth; height: gv.cellHeight; AppCard { width: parent.width - 10; modelData: cell.modelData } }
+                T { visible: gv.count === 0; anchors.centerIn: parent; text: qsTr("Not in the store. Try All packages."); dim: true } }
+        } }
         Component { id: find; Item {
             id: fi
             property string state_: qsTr("Search the official Arch repositories")
@@ -94,6 +171,10 @@ ShellRoot {
             property var list: []
             property string msg: qsTr("Checking…")
             Run { id: chk; auto: true; command: ["checkupdates", "--nocolor"]; onDone: (o, c) => { up.list = o.trim() ? o.trim().split("\n") : []; up.msg = c === 0 ? up.list.length + qsTr(" updates available") : c === 2 ? qsTr("Everything is up to date") : qsTr("Could not reach the package servers") } }
+            Group { title: "Sputnik OS " + (shell.self.have ?? ""); note: own.running ? qsTr("Checking…") : shell.self.newer ? qsTr("Version %1 is ready").arg(shell.self.latest) : shell.self.latest ? qsTr("This is the newest version") : qsTr("GitHub could not be reached")
+                Repeater { model: shell.self.newer ? shell.self.notes : []; T { required property string modelData; width: parent.width; text: "•  " + modelData; size: 13; wrapMode: Text.Wrap; maximumLineCount: 3; bottomPadding: 3 } }
+                Rowi { visible: !!shell.self.newer; label: qsTr("Your files and settings stay"); note: qsTr("%1 MB. A restore point is made first.").arg(Math.round((shell.self.size ?? 0) / 1048576)); Btn { text: qsTr("Update Sputnik"); kind: "accent"; enabled: !tx.running; onClicked: shell.updateSelf() } }
+                Rowi { label: qsTr("Tell me about new versions"); note: qsTr("Asks GitHub once a day; nothing about this computer is sent"); Btn { icon: "sync"; size: 34; enabled: !own.running; anchors.verticalCenter: parent.verticalCenter; onClicked: own.go() } Toggle { anchors.verticalCenter: parent.verticalCenter; on: Config.d.updateCheck; onToggled: v => Config.d.updateCheck = v } } }
             Group { title: up.msg; note: qsTr("Always the whole system, as Arch requires")
                 Rowi { label: qsTr("Read arch news before large updates"); note: "archlinux.org"; Btn { text: qsTr("Arch news"); kind: "fill"; onClicked: Apps.run(["firefox", "https://archlinux.org/news/"]) } Btn { text: qsTr("Check again"); kind: "fill"; onClicked: { up.msg = qsTr("Checking…"); chk.go() } } Btn { text: qsTr("Update everything"); kind: "accent"; enabled: up.list.length > 0 && !tx.running; onClicked: shell.run(qsTr("Updating the system"), ["update"]) } }
                 Repeater { model: up.list; Rowi { required property string modelData; readonly property var p: modelData.split(" "); height: 32; label: p[0]; T { text: p[1] + "  →  " + (p[3] ?? ""); size: 12; dim: true; font.family: Theme.mono } } } }

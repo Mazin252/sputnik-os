@@ -1,4 +1,22 @@
 # Changelog
+## 0.8.0 — 2026-12-23
+Sound
+- Microphone: the sound system runs with real-time priority again (`rtkit` was missing, which caused crackling), and a noise filter
+  (RNNoise) takes fan, keyboard and room noise out of the voice. It can be switched off; new page in Quick Settings with a choice of
+  microphones and a 5-second test. Measured with recorded fan noise in a VM: pauses from −39 dB to silence, the voice changes by 1 dB.
+- Screen recordings contain the sound of games and programs and, if wanted, the microphone. The colors are no longer washed out,
+  a still screen no longer shifts sound and picture, and a second recording can start at once.
+
+New
+- App Store: 51 checked apps from Arch and Flathub, installed with one click and placed on the dock.
+- Snipping tool (Super + Shift + S or Print): rectangle, window, whole screen, free shape, delay, recording. Pictures are copied and saved.
+- Terminal: Ctrl + V pastes; Ctrl + C copies when text is selected and stops the program otherwise.
+- 12 more themes (24 in total), each with its own wallpaper.
+- New versions of Sputnik come from GitHub: App Store → Updates, or `sputnik upgrade`. A restore point is made first.
+
+Fixed
+- The check for system updates never worked, because `fakeroot` was missing.
+- The wallpaper could stay black when the screen changed its size right after a theme change.
 ## 0.7.0 — 2026-12-15
 - 41 desktop shortcuts, all changeable. Shortcuts with Alt + Shift work now.
 - Clipboard history with search, pins and pictures.

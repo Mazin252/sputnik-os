@@ -50,8 +50,8 @@ Singleton {
     }
     // plain names for the bundled programs (search still finds the original name)
     readonly property var plain: ({ "thunar": qsTr("Files"), "xfce4-terminal": qsTr("Terminal"), "org.xfce.mousepad": qsTr("Text Editor"), "org.xfce.ristretto": qsTr("Images"), "mpv": qsTr("Media Player"), "galculator": qsTr("Calculator"), "xarchiver": qsTr("Archiver"), "firefox": qsTr("Browser"),
-        "sputnik-settings": qsTr("Control Center"), "sputnik-mission": qsTr("Mission Control"), "sputnik-downloads": qsTr("Download Station"), "sputnik-software": qsTr("Software"), "sputnik-constellations": qsTr("Constellations"), "sputnik-reality": qsTr("Parallel Reality"), "sputnik-installer": qsTr("Install Sputnik OS"), "sputnik-welcome": qsTr("Welcome") })
-    readonly property var english: ({ "sputnik-settings": "control center settings personalization", "thunar": "files", "xfce4-terminal": "terminal", "firefox": "browser", "org.xfce.mousepad": "text editor", "org.xfce.ristretto": "images" })
+        "sputnik-settings": qsTr("Control Center"), "sputnik-mission": qsTr("Mission Control"), "sputnik-downloads": qsTr("Download Station"), "sputnik-software": qsTr("App Store"), "sputnik-constellations": qsTr("Constellations"), "sputnik-reality": qsTr("Parallel Reality"), "sputnik-installer": qsTr("Install Sputnik OS"), "sputnik-welcome": qsTr("Welcome") })
+    readonly property var english: ({ "sputnik-software": "app store software", "sputnik-settings": "control center settings personalization", "thunar": "files", "xfce4-terminal": "terminal", "firefox": "browser", "org.xfce.mousepad": "text editor", "org.xfce.ristretto": "images" })
     function title(a) { return a ? (plain[a.id] ?? a.name) : "" }
     function icon(a) { return a ? iconFor(a.icon) : "" }
     // Sputnik icon styles: read directly, so that a change shows at once everywhere

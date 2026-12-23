@@ -10,7 +10,10 @@
 
 ## Features
 
-- 12 themes, 5 icon styles, light and dark modes, and full control of glass, blur and colors
+- App Store with 51 apps, installed with one click
+- Snipping tool and screen recording with sound
+- Microphone with noise removal
+- 24 themes, 5 icon styles, light and dark modes, and full control of glass, blur and colors
 - Familiar shortcuts, window snapping and clipboard history
 - 21 kinds of desktop widgets
 - English and Arabic, with a full right-to-left layout
@@ -24,12 +27,18 @@
 | Appearance | Arabic |
 |---|---|
 | ![Appearance settings](screenshots/appearance.jpg) | ![Sputnik OS in Arabic](screenshots/arabic.jpg) |
+| **App Store** | **Snipping tool** |
+| ![App Store](screenshots/app-store.jpg) | ![Snipping tool](screenshots/snipping-tool.jpg) |
+| **Emerald Nebula, microphone** | **Sakura** |
+| ![Emerald Nebula theme with the microphone page](screenshots/emerald-nebula.jpg) | ![Sakura theme](screenshots/sakura.jpg) |
 | **Widget gallery** | **Snap layouts** |
 | ![Widget gallery](screenshots/widget-gallery.jpg) | ![Snap layouts](screenshots/snap-layouts.jpg) |
 
 ## Download
 
-ISO files and installation steps are published on the [Releases page](../../releases).
+ISO files and installation steps are on the [Releases page](../../releases/latest).
+
+**Already have Sputnik?** From 0.8 on, open App Store → Updates, or type `sputnik upgrade`. From 0.6 or 0.7, use the command on the [Releases page](../../releases/latest).
 
 ## Build it yourself
 

@@ -1,0 +1,57 @@
+# Builds the ISO and the update package from this source and publishes them as a release.
+#   tag v1.2.3-rc1   a test release ("pre-release"): installed systems do not see it
+#   tag v1.2.3       the final one: takes over the files of the newest v1.2.3-rcN byte for byte, so what was tested is what people get
+name: Release
+on:
+  push:
+    tags: ["v[0-9]*"]
+permissions:
+  contents: write
+jobs:
+  build:
+    if: contains(github.ref_name, '-rc')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: The version matches the tag
+        run: |
+          v=$(sed -n 's/^VERSION_ID=//p' arch/rootfs/usr/share/sputnik/os-release | tr -d '"'); echo "source: $v, tag: $TAG"
+          [ "v$v" = "${TAG%-rc*}" ]
+      - name: Make room
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL; df -h /
+      - name: Build
+        run: |
+          sudo mkdir -p /build && sudo docker run --rm --privileged -v "$PWD:/src:ro" -v /build:/build archlinux:latest bash -c '
+            set -e
+            sed -i "s/^#ParallelDownloads.*/ParallelDownloads = 8/; s/^CheckSpace/#CheckSpace/; s/^DownloadUser/#DownloadUser/" /etc/pacman.conf
+            # the container image leaves out languages and manuals; the packages built here do not need them
+            pacman-key --init >/dev/null 2>&1; pacman-key --populate archlinux >/dev/null 2>&1
+            pacman -Syu --noconfirm --needed archiso base-devel git openssh python python-pillow python-numpy python-fonttools inter-font ttf-material-symbols-variable qt6-declarative qt6-tools quickshell lua noto-fonts ttf-ibm-plex libisoburn mkinitcpio >/dev/null
+            bash /src/arch/build/package.sh /src/arch /build/update
+            bash /src/arch/build/build.sh --out /build/out'
+      - name: Collect
+        run: |
+          sudo chown -R "$USER" /build/out /build/update; mkdir files
+          mv /build/out/*.iso /build/update/sputnik-update-*.tar /build/update/UPDATE files/; cp /build/out/PACKAGE_MANIFEST.txt files/
+          cd files; sha256sum *.iso *.tar > SHA256SUMS; ls -la; cat SHA256SUMS UPDATE
+      - name: Publish the test release
+        run: gh release create "$TAG" files/* --prerelease --title "Sputnik OS ${TAG#v}" --notes "Test build. Use the [latest release](../../releases/latest) instead."
+  publish:
+    if: ${{ !contains(github.ref_name, '-rc') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Take over the tested files
+        run: |
+          rc=$(gh release list --limit 50 --json tagName,isDraft -q '.[] | select(.isDraft | not) | .tagName' | grep -E "^${TAG//./\\.}-rc[0-9]+$" | sort -V | tail -1); [ -n "$rc" ] || { echo "no test release for $TAG"; exit 1; }
+          echo "from $rc"; gh release download "$rc" -D files; cd files; sha256sum -c SHA256SUMS
+      - name: Publish
+        run: gh release create "$TAG" files/* --latest --title "Sputnik OS ${TAG#v}" --notes-file "arch/docs/releases/$TAG.md"

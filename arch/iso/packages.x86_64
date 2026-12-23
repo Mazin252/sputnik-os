@@ -60,6 +60,8 @@ brightnessctl
 grim
 slurp
 wf-recorder
+swappy
+fakeroot
 wl-clipboard
 libnotify
 xdg-user-dirs
@@ -75,6 +77,9 @@ alsa-ucm-conf
 pipewire-audio
 alsa-firmware
 alsa-utils
+# real-time priority for sound (without it the microphone crackles when the computer is busy), and noise removal
+rtkit
+noise-suppression-for-voice
 # --- applications -----------------------------------------------------
 firefox
 firefox-i18n-ar
@@ -96,6 +101,8 @@ mpv
 mpv-mpris
 galculator
 aria2
+# the app store's second source, flathub.org
+flatpak
 # --- look -------------------------------------------------------------
 adwaita-icon-theme
 adw-gtk-theme

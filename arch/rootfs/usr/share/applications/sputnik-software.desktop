@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Software
-Name[ar]=مركز البرامج
-GenericName=Package manager
+Name=App Store
+Name[ar]=متجر التطبيقات
+GenericName=Software
 Comment=Find, install, update and remove software
 Exec=sputnik-app software
 Icon=sputnik-store

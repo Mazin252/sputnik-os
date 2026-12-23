@@ -5,7 +5,7 @@ import QtQuick
 
 Singleton {
     id: root
-    property bool recording: rec.running
+    readonly property bool recording: rec.running && !saving
     property bool canBrightness: false
     property real brightness: 0
     function run(cmd) { Quickshell.execDetached(cmd) }
@@ -15,8 +15,14 @@ Singleton {
     function suspend() { run(["systemctl", "suspend"]) }
     function logout() { Hypr.exit() }
     function screenshot(kind) { run(["/usr/lib/sputnik/screenshot", kind]) }
-    function record() { if (rec.running) rec.signal(2); else rec.running = true }
-    Process { id: rec; command: ["/usr/lib/sputnik/record"] }
+    // area: ["-g", "x,y wxh"] or ["-o", screen]; none = the screen in front
+    function record(area) {
+        if (rec.running) { if (!saving) { saving = true; rec.signal(2) } return }
+        rec.command = ["/usr/lib/sputnik/record", ...(area ?? ["-o", Hypr.monitorName]), "--sound", Config.d.recSound ? "1" : "0", "--mic", Config.d.recMic ? "1" : "0"]; saving = false; since = Date.now(); rec.running = true
+    }
+    property bool saving: false                // stopped: the helper only waits for the buttons of its notification
+    property real since: 0
+    Process { id: rec; onExited: root.saving = false }
     function setBrightness(v) { brightness = v; run(["brightnessctl", "-q", "-c", "backlight", "set", Math.max(1, Math.round(v * 100)) + "%"]) }
     Process {
         running: true

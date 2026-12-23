@@ -39,8 +39,9 @@ return {
     { "wsnext",      "CTRL + ALT + right",   "workspaces", "Next workspace" },
     { "toprev",      "CTRL + ALT + SHIFT + left",  "workspaces", "Move the window to the previous workspace" },
     { "tonext",      "CTRL + ALT + SHIFT + right", "workspaces", "Move the window to the next workspace" },
-    { "shot",        "Print",                "capture",   "Screenshot" },
-    { "shotarea",    "SUPER + SHIFT + S",    "capture",   "Screenshot of an area" },
-    { "shotarea2",   "SHIFT + Print",        "capture",   "Screenshot of an area (second shortcut)" },
+    { "shotarea",    "SUPER + SHIFT + S",    "capture",   "Snipping tool" },
+    { "shotarea2",   "Print",                "capture",   "Snipping tool (second shortcut)" },
+    { "shot",        "SUPER + Print",        "capture",   "Save the whole screen" },
+    { "shotwin",     "ALT + Print",          "capture",   "Save the window in front" },
     { "record",      "SUPER + SHIFT + R",    "capture",   "Record the screen" },
 }

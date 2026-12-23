@@ -71,6 +71,15 @@ Singleton {
             property bool clipKeep: false         // keep it after signing out
             property bool clipImages: true
             property int clipLimit: 100
+            // microphone and recording
+            property bool micClean: true          // noise removal (sputnik-mic.service)
+            property bool recSound: true          // what the programs play
+            property bool recMic: false
+            // updates of Sputnik itself
+            property bool storeDock: true         // programs from the App Store go onto the dock
+            property bool updateCheck: true
+            property string updateSeen: ""        // version the user was told about
+            property real updateAsked: 0
             // bar
             property bool barWorkspaces: true
             property bool barTitle: true

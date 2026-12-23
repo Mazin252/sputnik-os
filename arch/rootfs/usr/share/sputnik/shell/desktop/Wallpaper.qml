@@ -17,7 +17,7 @@ PanelWindow {
     property string next: ""
     readonly property string wanted: Config.d.wallpaper
     Component.onCompleted: current = wanted
-    onWantedChanged: if (current && wanted !== current) { next = wanted }
+    onWantedChanged: if (wanted !== current) { if (current) next = wanted; else current = wanted }
     component Paper: Image { fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: false; sourceSize: Qt.size(win.width * win.devicePixelRatio, 0) }
     Paper { id: base; anchors.fill: parent; source: win.current ? "file://" + win.current : "" }
     ClippingRectangle {
@@ -34,7 +34,8 @@ PanelWindow {
             x: (hole.d - win.width) / 2; y: (hole.d - win.height) / 2
             source: win.next ? "file://" + win.next : ""
             onStatusChanged: {
-                if (status === Image.Ready) { if (Motion.on && !Perf.plain) grow.start(); else win.commit() }
+                if (status === Image.Ready) { if (win.next === win.current) return;      // loaded once more because the screen changed its size
+                    if (Motion.on && !Perf.plain) grow.start(); else win.commit() }
                 else if (status === Image.Error) win.next = ""
             }
         }
@@ -46,8 +47,8 @@ PanelWindow {
     Connections { target: base; function onStatusChanged() { if (base.status !== Image.Loading && dark.opacity === 1) dawn.start() } }
     // frame timing for "sputnik-ipc frames start / report" (used by the performance tests; idle otherwise)
     FrameAnimation { running: FrameLog.on; onTriggered: FrameLog.add(frameTime) }
-    function commit() { base.source = "file://" + next; current = next; settle.restart() }
-    Timer { id: settle; interval: 350; onTriggered: { hole.d = 0; win.next = "" } }
+    function commit() { if (next) current = next; settle.restart() }
+    Timer { id: settle; interval: 350; onTriggered: { hole.d = 0; win.next = ""; if (win.wanted !== win.current) win.next = win.wanted } }
 
     Column {
         visible: Config.d.branding

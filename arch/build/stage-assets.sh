@@ -19,5 +19,7 @@ for w in Regular Bold; do install -m644 -t "$R/usr/share/fonts/sputnik" "/usr/sh
 for w in Regular Medium SemiBold; do install -m644 -t "$R/usr/share/fonts/sputnik" "/usr/share/fonts/TTF/IBMPlexSansArabic-$w.ttf"; done
 install -d "$R/usr/share/licenses/sputnik-desktop"
 for p in noto-fonts ttf-ibm-plex; do for l in /usr/share/licenses/$p/*; do [ -f "$l" ] && install -m644 "$l" "$R/usr/share/licenses/sputnik-desktop/$p-$(basename "$l")"; done; done
+# the app store's list
+python3 "$A/store/store.py" "$R/usr/share/sputnik/store/apps.json"
 # translations
 python3 "$1/i18n/make.py" "$R/usr/share/sputnik/shell" "$1/i18n" "$R/usr/share/sputnik/i18n"

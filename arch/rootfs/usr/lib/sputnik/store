@@ -1,0 +1,23 @@
+#!/bin/bash
+# The app store's helper, run as the user.
+#   store icons               fetches the pictures of the listed programs from Flathub (once, into the cache)
+#   store install ID          a program from flathub.org, for this user only: no administrator password
+#   store remove ID | store list
+set -u; export LC_ALL=C.UTF-8
+ok() { [[ $1 =~ ^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+){2,}$ ]]; }
+C=${XDG_CACHE_HOME:-$HOME/.cache}/sputnik/store
+case ${1:-} in
+icons)
+    mkdir -p "$C"; l=$(mktemp) || exit 1; trap 'rm -f "$l"' EXIT
+    sed -n 's/^"icon": "\([^"]*\)",*$/\1/p' /usr/share/sputnik/store/apps.json | while read -r i; do ok "$i" && [ ! -s "$C/$i.png" ] && printf 'url = "https://dl.flathub.org/repo/appstream/x86_64/icons/128x128/%s.png"\noutput = "%s/%s.png"\n' "$i" "$C" "$i"; done > "$l"
+    [ -s "$l" ] && curl -sf --proto =https --parallel --parallel-max 8 --connect-timeout 8 --max-time 40 --remove-on-error -A "" -K "$l"
+    exit 0 ;;
+install) ok "${2:-}" || exit 2
+    if ! command -v flatpak >/dev/null; then echo "Preparing Flathub (only the first time)…"; pkexec /usr/lib/sputnik/pkg install flatpak || exit $?; fi
+    free=$(df -Pk "$HOME" | awk 'NR==2{print $4}'); [ "$free" -gt 2097152 ] || { echo "error: less than 2 GB free"; exit 4; }
+    flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || exit 1
+    exec flatpak install --user --noninteractive -y flathub "$2" ;;
+remove) ok "${2:-}" || exit 2; flatpak uninstall --user --noninteractive -y "$2" && flatpak uninstall --user --unused --noninteractive -y ;;
+list) command -v flatpak >/dev/null && flatpak list --app --columns=application 2>/dev/null; exit 0 ;;
+*) exit 2 ;;
+esac

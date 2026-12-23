@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.UPower
 import qs.common
 import qs.ui
@@ -48,7 +49,7 @@ Popup {
                 // ---- sub pages
                 Row { visible: root.sub !== ""; spacing: 8
                     Btn { size: 34; icon: "arrow_back"; kind: "fill"; onClicked: root.sub = "" }
-                    T { height: 34; text: ({ wifi: qsTr("Wi-Fi"), bt: qsTr("Bluetooth"), audio: qsTr("Sound output") })[root.sub] ?? ""; size: 17; weight: 620 } }
+                    T { height: 34; text: ({ wifi: qsTr("Wi-Fi"), bt: qsTr("Bluetooth"), audio: qsTr("Sound output"), mic: qsTr("Microphone"), rec: qsTr("Record the screen") })[root.sub] ?? ""; size: 17; weight: 620 } }
                 Loader { visible: active; active: root.sub === "wifi"; width: parent.width; sourceComponent: WifiList { screenName: pop.mon } }
                 Loader { visible: active; active: root.sub === "bt"; width: parent.width; sourceComponent: BtList { screenName: pop.mon } }
                 Column {
@@ -57,6 +58,26 @@ Popup {
                         Rectangle { required property var modelData; width: parent.width; height: 44; radius: 12; color: Audio.sink === modelData ? Theme.alpha(Theme.accent, 0.4) : sk.hot ? Theme.hover : "transparent"
                             Icon { anchors.left: parent.left; anchors.leftMargin: 12; anchors.verticalCenter: parent.verticalCenter; name: "headphones"; size: 20 } T { anchors.left: parent.left; anchors.leftMargin: 44; width: parent.width - 60; anchors.verticalCenter: parent.verticalCenter; text: modelData.description || modelData.name; size: 13 }
                             Tap { id: sk; anchors.fill: parent; onClicked: Audio.setSink(modelData) } } }
+                }
+                Column {
+                    id: mics
+                    visible: root.sub === "mic"; width: parent.width; spacing: 3
+                    Repeater { model: ScriptModel { values: root.sub === "mic" ? Audio.sources : [] }
+                        Rectangle { required property var modelData; width: parent.width; height: 44; radius: 12; color: Audio.source === modelData ? Theme.alpha(Theme.accent, 0.4) : mk.hot ? Theme.hover : "transparent"
+                            Icon { anchors.left: parent.left; anchors.leftMargin: 12; anchors.verticalCenter: parent.verticalCenter; name: "mic"; size: 20 } T { anchors.left: parent.left; anchors.leftMargin: 44; width: parent.width - 60; anchors.verticalCenter: parent.verticalCenter; text: modelData.description || modelData.name; size: 13 }
+                            Tap { id: mk; anchors.fill: parent; onClicked: Audio.setSource(modelData) } } }
+                    Rowi { label: qsTr("Clean up my voice"); note: qsTr("Takes out fan, keyboard and room noise"); Toggle { on: Config.d.micClean; onToggled: v => Config.d.micClean = v } }
+                    Rowi { label: qsTr("Test the microphone"); note: tryMic.running ? qsTr("Speak now. You hear it in 5 seconds.") : qsTr("Records 5 seconds and plays them back")
+                        Btn { text: tryMic.running ? qsTr("Listening…") : qsTr("Test"); kind: "fill"; enabled: !tryMic.running; onClicked: tryMic.running = true } }
+                    Process { id: tryMic; command: ["sh", "-c", 'f="$XDG_RUNTIME_DIR/sputnik-mic-test.wav"; timeout 5 pw-record --rate 48000 --channels 1 "$f"; pw-play "$f"; rm -f "$f"'] }
+                }
+                Column {
+                    visible: root.sub === "rec"; width: parent.width; spacing: 3
+                    Rowi { label: qsTr("Sound of games and programs"); Toggle { on: Config.d.recSound; onToggled: v => Config.d.recSound = v } }
+                    Rowi { label: qsTr("My microphone too"); Toggle { on: Config.d.recMic; onToggled: v => Config.d.recMic = v } }
+                    Row { spacing: 8; topPadding: 8
+                        Btn { text: qsTr("Whole screen"); icon: "monitor"; kind: "fill"; size: 38; onClicked: { Panels.close(); Actions.record() } }
+                        Btn { text: qsTr("Choose a part"); icon: "crop_free"; kind: "fill"; size: 38; onClicked: Snipper.start(true) } }
                 }
                 // ---- main page
                 Grid {
@@ -69,8 +90,8 @@ Popup {
                     Tile { icon: "grid_view"; title: qsTr("Tiled windows"); state_: Config.d.tiling ? qsTr("On") : qsTr("Off"); on: Config.d.tiling; onTapped: { Config.d.tiling = !Config.d.tiling; Hypr.setTiling(Config.d.tiling) } }
                     Tile { icon: Theme.dark ? "dark_mode" : "light_mode"; title: qsTr("Theme"); state_: Theme.base.name; more: true; onTapped: { const l = Theme.themes, i = l.findIndex(t => t.id === Config.d.theme); Theme.apply(l[(i + 1) % l.length].id) } onOpened: { Panels.close(); Actions.app("settings", "themes") } }
                     Tile { visible: Net.hasWifi || Net.hasBt; icon: "airplanemode_active"; title: qsTr("Airplane"); state_: Actions.airplane ? qsTr("On") : qsTr("Off"); on: Actions.airplane; onTapped: Actions.setAirplane(!Actions.airplane) }
-                    Tile { icon: "screenshot_monitor"; title: qsTr("Screenshot"); state_: qsTr("Full screen"); more: true; onTapped: { Panels.close(); Actions.screenshot("delay") } onOpened: { Panels.close(); Actions.screenshot("region") } }
-                    Tile { icon: "videocam"; title: qsTr("Record"); state_: Actions.recording ? qsTr("Recording") : qsTr("Screen"); on: Actions.recording; onTapped: { Panels.close(); Actions.record() } }
+                    Tile { icon: "screenshot_monitor"; title: qsTr("Screenshot"); state_: qsTr("Choose a part"); more: true; onTapped: Snipper.start(false); onOpened: { Panels.close(); Actions.screenshot("delay") } }
+                    Tile { icon: "videocam"; title: qsTr("Record"); state_: Actions.recording ? qsTr("Recording") : qsTr("Screen"); on: Actions.recording; more: !Actions.recording; onTapped: { Panels.close(); Actions.record() } onOpened: root.sub = "rec" }
                 }
                 Card {
                     visible: root.sub === ""; width: parent.width; height: sl.implicitHeight + 24; radius: 17
@@ -84,7 +105,8 @@ Popup {
                             Btn { size: 30; icon: "chevron_right"; round: true; enabled: Audio.sinks.length > 0; onClicked: root.sub = "audio" } }
                         Row { width: parent.width; spacing: 14; visible: Audio.hasSource
                             Btn { size: 30; icon: Audio.micMuted ? "mic_off" : "mic"; iconSize: 22; round: true; onClicked: Audio.toggleMic() }
-                            Slide { width: parent.width - 30 - 30 - 28; anchors.verticalCenter: parent.verticalCenter; value: Audio.micMuted ? 0 : Audio.micVolume; onMoved: v => Audio.setMic(v) } }
+                            Slide { width: parent.width - 30 - 30 - 28; anchors.verticalCenter: parent.verticalCenter; value: Audio.micMuted ? 0 : Audio.micVolume; onMoved: v => Audio.setMic(v) }
+                            Btn { size: 30; icon: "chevron_right"; round: true; onClicked: root.sub = "mic" } }
                         Row { width: parent.width; spacing: 14; visible: Actions.canBrightness
                             Icon { width: 30; height: 30; name: "light_mode"; size: 22 }
                             Slide { width: parent.width - 30 - 30 - 28; anchors.verticalCenter: parent.verticalCenter; value: Actions.brightness; from: 0.02; onMoved: v => Actions.setBrightness(v) } }

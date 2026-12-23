@@ -84,6 +84,7 @@ PanelWindow {
             { text: Config.d.showWidgets ? qsTr("Hide widgets") : qsTr("Show widgets"), icon: Config.d.showWidgets ? "visibility_off" : "visibility", run: () => Config.d.showWidgets = !Config.d.showWidgets },
             { sep: true },
             { text: qsTr("Open terminal"), icon: "terminal", run: () => Apps.run(["xfce4-terminal"]) },
+            { text: qsTr("Get apps"), icon: "shopping_bag", run: () => Actions.app("software", "store") },
             { text: qsTr("Open files"), icon: "folder", run: () => Apps.run(["thunar"]) },
             { text: qsTr("Orbit Shelf"), icon: "inventory_2", run: () => Panels.show("shelf", win.screen) },
             { sep: true },

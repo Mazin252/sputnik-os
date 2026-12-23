@@ -5,6 +5,9 @@ export QT_QPA_PLATFORM=wayland QT_WAYLAND_DISABLE_WINDOWDECORATION=1 GTK_CSD=1 M
 export XCURSOR_SIZE=24 XCURSOR_THEME=Adwaita
 export SPUTNIK_SHARE=/usr/share/sputnik
 state=${XDG_STATE_HOME:-$HOME/.local/state}/sputnik; mkdir -p "$state"
+# programs from Flathub (App Store) show up at once, without signing out first
+f=$HOME/.local/share/flatpak/exports/share; mkdir -p "$f/applications" "$f/icons"
+case :${XDG_DATA_DIRS:=/usr/local/share:/usr/share}: in *":$f:"*) ;; *) XDG_DATA_DIRS=$f:/var/lib/flatpak/exports/share:$XDG_DATA_DIRS ;; esac; export XDG_DATA_DIRS
 . /usr/lib/sputnik/gfx-env
 # the language chosen in the Control Center wins over the system's
 l=$(sed -n 's/.*"lang": *"\([a-z]*\)".*/\1/p' "${XDG_CONFIG_HOME:-$HOME/.config}/sputnik/settings.json" 2>/dev/null | head -1)

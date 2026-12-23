@@ -1,9 +1,32 @@
 #!/bin/bash
-# Records the screen until it gets SIGINT.
+# Records the screen until it gets SIGINT.   record [-g "x,y wxh"] [-o OUTPUT] [--sound 0|1] [--mic 0|1]
+# Sound: a silent mixer of its own collects what the programs play and, if wanted, the microphone. It follows the default devices, so
+# plugging in headphones while recording does not end the sound. Nothing of it is left after the recording.
+sound=1 mic=0 area=() mods=() loops=()
+while [ $# -gt 0 ]; do case $1 in -g) area=(-g "$2"); shift 2 ;; -o) area=(-o "$2"); shift 2 ;; --sound) sound=$2; shift 2 ;; --mic) mic=$2; shift 2 ;; *) shift ;; esac; done
 d="$(xdg-user-dir VIDEOS 2>/dev/null || echo "$HOME/Videos")"; mkdir -p "$d"
-f="$d/Sputnik $(date '+%Y-%m-%d %H.%M.%S').mp4"
-trap : INT TERM
-wf-recorder -c libx264 -p preset=ultrafast -p crf=23 -r 60 -f "$f" >/dev/null 2>&1 & p=$!
-trap 'kill -INT $p 2>/dev/null' INT TERM
-wait $p; wait $p 2>/dev/null
-[ -s "$f" ] && notify-send -a Recorder -i sputnik-videos "Recording saved" "${f/#$HOME/\~}"
+f="$d/Sputnik $(date '+%Y-%m-%d %H.%M.%S').mp4"; mix=sputnik_rec_$$; audio=() p=
+clean() { for x in "${loops[@]}"; do kill "$x" 2>/dev/null; done; for x in "${mods[@]}"; do pactl unload-module "$x" 2>/dev/null; done; }
+trap clean EXIT; stop=; trap 'stop=1; [ -n "$p" ] && kill -INT $p 2>/dev/null' INT TERM
+# if the mixer is ever missing, a loop must end instead of playing into the speakers
+feed() { pw-loopback -n "$mix.$1" -C "$2" --capture-props="{ $3 node.passive = true }" --playback-props="{ target.object = \"$mix\" node.dont-reconnect = true node.dont-fallback = true node.dont-move = true }" >/dev/null 2>&1 & loops+=($!); }
+if [ "$sound$mic" != 00 ]; then
+    if m=$(pactl load-module module-null-sink "sink_name=$mix" rate=48000 channels=2 "sink_properties=device.description=Recording priority.session=0 priority.driver=0" 2>/dev/null); then
+        mods+=("$m"); audio=("--audio=$mix.monitor")
+        [ "$sound" = 1 ] && feed desktop @DEFAULT_AUDIO_SINK@ "stream.capture.sink = true"
+        [ "$mic" = 1 ] && feed mic @DEFAULT_AUDIO_SOURCE@ ""
+        sleep 0.3
+    else notify-send -a Recorder -i sputnik-videos "Recording without sound" "The sound system did not answer."; fi
+fi
+[ -n "$stop" ] && exit 0
+# -D: every frame, also when nothing moves. Otherwise a still beginning is left out and the sound runs ahead of the picture.
+# The colours are named in full: without that, players guess and the picture looks washed out.
+col=(-F "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" -p colorspace=bt709 -p color_range=tv -p color_primaries=bt709 -p color_trc=bt709)
+wf-recorder "${area[@]}" "${audio[@]}" "${col[@]}" -c libx264 -p preset=ultrafast -p crf=23 -r 60 -D -f "$f" >/dev/null 2>&1 & p=$!
+while kill -0 $p 2>/dev/null; do wait $p; done
+clean; trap - EXIT
+if [ -s "$f" ]; then       # the message waits for its buttons on its own: the next recording can start at once
+    setsid bash -c 'a=$(timeout 60 notify-send -a Recorder -i sputnik-videos -A default=Play -A folder="Open folder" "Recording saved" "${1/#$HOME/\~}")
+        case $a in default) exec mpv -- "$1" ;; folder) exec thunar -- "$2" ;; esac' x "$f" "$d" </dev/null >/dev/null 2>&1 &
+else notify-send -a Recorder -i sputnik-videos "Recording failed" "Nothing was saved."; fi
+exit 0

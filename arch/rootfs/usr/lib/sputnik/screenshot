@@ -1,11 +1,25 @@
 #!/bin/bash
-# screenshot full|region|delay : saves to Pictures/Screenshots and copies to the clipboard
-d="$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Pictures")/Screenshots"; mkdir -p "$d"
-f="$d/Sputnik $(date '+%Y-%m-%d %H.%M.%S').png"
+# screenshot full|window|delay               the whole screen, or the window in front
+# screenshot freeze DIR OUTPUT...            still pictures of the screens, for the snipping tool (popups/Snip.qml)
+# screenshot crop FROZEN.png WxH+X+Y         a part of one of them, in real pixels
+# screenshot done FILE.png                   a finished picture (free-form)
+# Everything is saved to Pictures/Screenshots and copied to the clipboard. "Edit" in the notification opens the drawing tools.
+umask 077
+d="$(xdg-user-dir PICTURES 2>/dev/null || echo "$HOME/Pictures")/Screenshots"
+f="$d/Sputnik $(date '+%Y-%m-%d %H.%M.%S').png"; n=2; while [ -e "$f" ]; do f="${f% (*).png}"; f="${f%.png} ($n).png"; n=$((n+1)); done
+fail() { notify-send -a Screenshot -i sputnik-images "Screenshot failed"; exit 1; }
+[ "$1" = freeze ] || mkdir -p "$d"
 case ${1:-full} in
-    region) g=$(slurp -b 00081499 -c e5384fff -w 2) || exit 0; sleep 0.15; grim -g "$g" "$f" ;;
-    delay) sleep 0.5; grim "$f" ;;
-    *) grim "$f" ;;
-esac || { notify-send -a Screenshot -i sputnik-images "Screenshot failed"; exit 1; }
-wl-copy --type image/png < "$f"
-notify-send -a Screenshot -i "$f" "Screenshot saved" "${f/#$HOME/\~}"
+    freeze) mkdir -p "$2" && chmod 700 "$2" || exit 1; for o in "${@:3}"; do grim -l 1 -o "$o" "$2/$o.png" & done; wait; exit 0 ;;
+    crop) [[ $3 =~ ^([0-9]+)x([0-9]+)\+([0-9]+)\+([0-9]+)$ ]] || fail
+        ffmpeg -v error -y -i "$2" -vf "crop=${BASH_REMATCH[1]}:${BASH_REMATCH[2]}:${BASH_REMATCH[3]}:${BASH_REMATCH[4]}:exact=1" -frames:v 1 "$f" </dev/null || fail ;;
+    done) mv -- "$2" "$f" || fail ;;
+    window) g=$(hyprctl activewindow -j | tr -d '\n' | sed -nE 's/.*"at": \[ *(-?[0-9]+), *(-?[0-9]+) *\].*"size": \[ *([0-9]+), *([0-9]+) *\].*/\1,\2 \3x\4/p')
+        if [ -n "$g" ]; then grim -g "$g" "$f"; else grim "$f"; fi || fail ;;
+    delay) sleep 0.5; grim "$f" || fail ;;
+    *) grim "$f" || fail ;;
+esac
+chmod 644 "$f"; wl-copy --type image/png < "$f"
+a=$(timeout 60 notify-send -a Screenshot -i "$f" -A default=Edit -A edit=Edit -A folder="Open folder" "Screenshot copied and saved" "${f/#$HOME/\~}")
+case $a in default|edit) if command -v swappy >/dev/null; then exec swappy -f "$f"; else exec xdg-open "$f"; fi ;; folder) exec thunar -- "$d" ;; esac
+exit 0

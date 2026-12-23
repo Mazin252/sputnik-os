@@ -1,9 +1,10 @@
 NAME="Sputnik OS"
-PRETTY_NAME="Sputnik OS Zero Gravity 0.7.0"
+PRETTY_NAME="Sputnik OS Zero Gravity 0.8.0"
 ID=sputnik
+VERSION_ID=0.8.0
 ID_LIKE=arch
 BUILD_ID=rolling
 ANSI_COLOR="38;2;229;56;79"
-HOME_URL="https://archlinux.org/"
+HOME_URL="https://github.com/Mazin252/sputnik-os"
 DOCUMENTATION_URL="https://wiki.archlinux.org/"
 LOGO=sputnik-os

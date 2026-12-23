@@ -59,9 +59,6 @@ Shortcuts: Previous workspace
 Shortcuts: Next workspace
 Shortcuts: Move the window to the previous workspace
 Shortcuts: Move the window to the next workspace
-Shortcuts: Screenshot
-Shortcuts: Screenshot of an area
-Shortcuts: Screenshot of an area (second shortcut)
 Shortcuts: Record the screen
 Theme: Sputnik Original
 Theme: Deep Space
@@ -72,3 +69,19 @@ Theme: Cosmic Purple
 Theme: Ocean Blue
 Theme: AMOLED Black
 Theme: Minimal
+Theme: Emerald Nebula
+Theme: Neon Pulse
+Theme: Mars Dust
+Theme: Rose Galaxy
+Theme: Solar Gold
+Theme: Forest Night
+Theme: Royal Sapphire
+Theme: Nordic
+Theme: Coffee
+Theme: Sakura
+Theme: Mint Light
+Theme: Desert Light
+Shortcuts: Snipping tool
+Shortcuts: Snipping tool (second shortcut)
+Shortcuts: Save the whole screen
+Shortcuts: Save the window in front

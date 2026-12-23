@@ -14,7 +14,8 @@ ${R}★${N} ${B}Sputnik OS${N}
   sputnik profile [auto|full|balanced|ultra]   performance profile
   sputnik language [en|ar]          interface language
   sputnik recover                   Instant Recovery: the default desktop again
-  sputnik update                    update the whole system
+  sputnik update                    update the programs and the system (Arch packages)
+  sputnik upgrade [check]           a new version of Sputnik itself, from GitHub
   sputnik packages search|install|remove|info NAME, list
   sputnik downloads [add URL]       Download Station
   sputnik monitor                   live processor, memory and network numbers
@@ -142,6 +143,7 @@ case ${1:-help} in
         l=$(sed -n 's/.*"lang": *"\([a-z]*\)".*/\1/p' "$b/settings.json" 2>/dev/null | head -1); printf '{"firstRunDone": true%s}\n' "${l:+, \"lang\": \"$l\"}" > "$cfg/settings.json"
         systemctl --user reset-failed sputnik-shell 2>/dev/null; systemctl --user stop sputnik-shell-safe 2>/dev/null; systemctl --user restart sputnik-shell; hyprctl reload >/dev/null 2>&1; notify-send -a "Sputnik" "Desktop restored" "Your previous settings are in ${b/#$HOME/\~}" 2>/dev/null; echo "The default desktop is back. Your previous settings are in ${b/#$HOME/\~}" ;;
     update) [ -d /run/archiso ] && die "this is a live session; install Sputnik first"; sudo pacman -Syu ;;
+    upgrade) if [ "${2:-}" = check ]; then /usr/lib/sputnik/self-update check; else sudo /usr/lib/sputnik/self-update apply; fi ;;
     packages) case $2 in search) pacman -Ss -- "${@:3}" ;; info) pacman -Si -- "$3" 2>/dev/null || pacman -Qi -- "$3" ;; list) pacman -Qe ;; install) [ -n "$3" ] || die "which package?"; sudo pacman -Syu --needed -- "${@:3}" ;; remove) [ -n "$3" ] || die "which package?"; sudo pacman -Rs -- "${@:3}" ;; *) die "packages search|install|remove|info NAME, or list" ;; esac ;;
     downloads) if [ "$2" = add ]; then sputnik-app downloads "$3" & disown; else sputnik-app downloads & disown; fi ;;
     monitor) monitor ;;
