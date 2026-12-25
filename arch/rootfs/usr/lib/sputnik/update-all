@@ -1,0 +1,9 @@
+#!/bin/bash
+# One button for every update, run as the user:  update-all SYSTEM SPUTNIK FLATHUB  (1 or 0 each)
+# The administrator password is asked once, for the first two. A part that fails does not stop the Flathub programs, which need none.
+set -u; export LC_ALL=C.UTF-8; rc=0
+[ -d /run/archiso ] && [ "${1:-0}${2:-0}" != 00 ] && { echo "This is Sputnik started from the USB stick: install it first, then update."; set -- 0 0 "${3:-0}"; }
+if [ "${1:-0}" = 1 ] || [ "${2:-0}" = 1 ]; then echo "== System"; pkexec /usr/lib/sputnik/pkg everything "${1:-0}" "${2:-0}" || rc=$?; [ $rc = 126 ] || [ $rc = 127 ] && exit $rc; fi
+if [ "${3:-0}" = 1 ]; then echo "== Programs from Flathub"; /usr/lib/sputnik/store update || rc=1; fi
+[ $rc = 0 ] && echo "Everything is up to date."
+exit $rc

@@ -14,6 +14,11 @@ Singleton {
     readonly property int workspace: Hyprland.focusedWorkspace?.id ?? 1
     readonly property var workspaces: [...Hyprland.workspaces.values].filter(w => w.id > 0).sort((a, b) => a.id - b.id)
     readonly property bool fullscreen: (Hyprland.focusedWorkspace?.hasFullscreen ?? false) && (active?.lastIpcObject?.fullscreen ?? 0) >= 2
+    // is a maximised (or full screen) window on the workspace this screen shows?
+    function filled(name) { const id = Hyprland.monitors.values.find(m => m.name === name)?.activeWorkspace?.id; return Config.d.maxFull && id !== undefined && windows.some(t => t.workspace?.id === id && (t.lastIpcObject?.fullscreen ?? 0) > 0) }
+    // Sputnik's plain programs have no buttons of their own: they are in the top bar, and that is away behind a maximised window
+    readonly property var plainOnes: /^(thunar|xfce4-terminal|(org\.xfce\.)?mousepad|(org\.xfce\.)?ristretto|galculator|xarchiver)$/i
+    function filledPlain(name) { const id = Hyprland.monitors.values.find(m => m.name === name)?.activeWorkspace?.id; return windows.find(t => t.workspace?.id === id && (t.lastIpcObject?.fullscreen ?? 0) === 1 && plainOnes.test(cls(t))) ?? null }
     readonly property int wsCount: Math.max(Config.d.workspaces, ...workspaces.filter(w => w.id <= 9).map(w => w.id))
     function addWorkspace() { if (wsCount >= 9) return; Config.d.workspaces = wsCount + 1; go(wsCount) }
     function removeWorkspace(k) {

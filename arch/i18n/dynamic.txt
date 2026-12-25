@@ -11,6 +11,7 @@ app-settings: started in safe graphics mode
 Theme: Frosted Silver
 Theme: Warm Dusk
 Theme: Midnight
+app-installer: Encrypting the disk
 app-installer: Preparing the disk
 app-installer: Creating the file system
 app-installer: Copying the system

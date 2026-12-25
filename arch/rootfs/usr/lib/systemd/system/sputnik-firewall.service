@@ -1,0 +1,17 @@
+[Unit]
+Description=Sputnik firewall
+DefaultDependencies=no
+After=local-fs.target systemd-modules-load.service
+Before=network-pre.target shutdown.target
+Wants=network-pre.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/nft -f /usr/share/sputnik/firewall.nft
+ExecReload=/usr/bin/nft -f /usr/share/sputnik/firewall.nft
+ExecStop=-/usr/bin/nft delete table inet sputnik
+
+[Install]
+WantedBy=multi-user.target

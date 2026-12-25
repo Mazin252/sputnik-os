@@ -51,7 +51,19 @@ narrow screens · faint line across large Sputnik stars.
 | ID | Problem | Status |
 |---|---|---|
 | R30 | The microphone filter and the recorder were tested in virtual machines with a simulated microphone, NOT on real laptops or headsets | needs reports |
-| R31 | Updates of Sputnik are protected by HTTPS and a checksum. They are not signed with a key of their own | open |
+| R31 | Updates of Sputnik were protected by HTTPS and a checksum only | fixed in 0.9.0 (signed) |
 | R32 | Of the 51 apps in the store, all were checked to exist; only a few were installed and started (FileZilla, Disks, LocalSend). Games: NOT TESTED | needs reports |
 | R33 | Apps from Flathub bring their own libraries: the first one downloads several hundred MB | by design |
 | R34 | Android Studio, Steam and other large programs need far more free space than a small Sputnik partition has | by design |
+
+## Known in 0.9.0
+| ID | Problem | Status |
+|---|---|---|
+| R40 | The NVIDIA driver offer was only tested with a made-up card: NOT TESTED on real hardware. Cards before GTX 16 / RTX 20 are not supported by Arch's driver | needs reports |
+| R41 | The random Wi-Fi address was NOT TESTED: virtual machines have no Wi-Fi | needs reports |
+| R42 | The report of 1.5 to 2 GB memory could not be reproduced in a VM (0.8.0: about 820 MB idle). "Report a problem" lists what uses it | needs the report of that computer |
+| R43 | With the firewall on, a hotspot made with NetworkManager gives other devices no address: switch the firewall off for it | open |
+| R44 | The start screen for the disk password only knows the English keyboard | by design |
+| R45 | Encryption can only be chosen while installing; /boot itself is not encrypted | by design |
+| R46 | Going back from the boot menu needs Btrfs and a restore point; systems with /boot on its own partition keep only a few kernels | by design |
+| R47 | Windows programs: Bottles does not run everything (Photoshop, Office, games with strict cheat protection) | by design |

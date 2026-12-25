@@ -1,0 +1,12 @@
+[Unit]
+Description=List of earlier versions in the boot menu
+ConditionPathExists=/boot/grub
+ConditionPathExists=!/run/archiso
+RequiresMountsFor=/.snapshots /boot
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/sputnik-timemachine booted
+
+[Install]
+WantedBy=multi-user.target

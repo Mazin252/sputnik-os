@@ -1,0 +1,24 @@
+#!/usr/bin/ash
+# sputnik.restore=ID on the kernel line: before the system is mounted, the snapshot ID takes the place of @. What was there is kept
+# as a snapshot of its own. Home is another subvolume and is not touched. Anything unexpected: nothing is changed, the normal start goes on.
+run_hook() {
+    local id new d t=/run/sputnik-top x
+    for x in $(cat /proc/cmdline); do case $x in sputnik.restore=*) id=${x#*=} ;; esac; done
+    [ -n "$id" ] || return 0
+    case $id in *[!0-9-]*) return 0 ;; esac
+    d=$(resolve_device "$root") || return 0
+    mkdir -p $t; mount -t btrfs -o subvolid=5 "$d" $t || return 0
+    if [ -d "$t/@snapshots/$id/system/usr" ] && [ -d "$t/@" ]; then
+        plymouth display-message --text="Going back to an earlier version" 2>/dev/null
+        new=$(date +%Y%m%d-%H%M%S 2>/dev/null); case $new in ????????-??????) ;; *) new=$id-1 ;; esac      # never without a name, never waiting
+        for x in 1 2 3 4 5 6 7 8 9; do [ -e "$t/@snapshots/$new" ] || break; new=${new%-?}-$x; done
+        if mkdir "$t/@snapshots/$new" && echo "Before going back to $id" > "$t/@snapshots/$new/note" && mv "$t/@" "$t/@snapshots/$new/system"; then
+            if btrfs subvolume snapshot "$t/@snapshots/$id/system" "$t/@" >/dev/null 2>&1; then
+                [ -e "$t/@snapshots/$id/bootable" ] && [ ! -d "$t/@snapshots/$new/system/boot/snap" ] && : > "$t/@snapshots/$new/bootable"
+                : > /run/sputnik-restored
+            else mv "$t/@snapshots/$new/system" "$t/@"; rm -f "$t/@snapshots/$new/note"; rmdir "$t/@snapshots/$new"; fi
+        fi
+        sync
+    fi
+    umount $t
+}

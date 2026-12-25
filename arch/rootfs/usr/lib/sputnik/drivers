@@ -1,0 +1,47 @@
+#!/bin/bash
+# Graphics drivers. AMD and Intel are part of the system; NVIDIA's own driver is big and only useful with such a card, so it is offered
+# when one is found and never installed by itself.
+#   drivers check            key=value lines, changes nothing: card, fits, driver (in use), installed, second
+#   drivers install|remove   as root
+# Arch carries NVIDIA's open kernel modules: cards from Turing on (GTX 16, RTX 20 and newer, device numbers from 1e00).
+set -u; export LC_ALL=C PATH=/usr/bin
+P=/sys/bus/pci/devices; [ "$(id -u)" -ne 0 ] && P=${SPUTNIK_PCI:-$P}
+PK=(nvidia-open nvidia-utils linux-firmware-nvidia egl-wayland)
+card=; fits=no; drv=; second=no
+for d in "$P"/*; do
+    [[ $(cat "$d/class" 2>/dev/null) == 0x03* ]] || continue
+    if [ "$(cat "$d/vendor")" != 0x10de ]; then second=yes; continue; fi
+    id=$(cat "$d/device"); [ $((id)) -ge $((0x1e00)) ] && fits=yes
+    card=$(lspci -d "10de:${id#0x}" 2>/dev/null | head -1 | sed 's/^[^:]*:[^:]*: *//; s/NVIDIA Corporation *//; s/ (rev.*//'); [ -n "$card" ] || card="NVIDIA ${id#0x}"
+    [[ $card =~ \[(.+)\] ]] && card="NVIDIA ${BASH_REMATCH[1]}"
+    drv=$(basename "$(readlink "$d/driver" 2>/dev/null)" 2>/dev/null)
+done
+stop() { echo "error: $*"; exit 1; }
+image() { echo "Building the start image"; mkinitcpio -P 2>&1 | grep -E 'ERROR|successful'; return "${PIPESTATUS[0]}"; }
+case ${1:-check} in
+check) [ -n "$card" ] || exit 0
+    pacman -Qq nvidia-open >/dev/null 2>&1 && i=yes || i=no
+    printf 'card=%s\nfits=%s\ndriver=%s\ninstalled=%s\nsecond=%s\n' "$card" $fits "${drv:-none}" $i $second ;;
+install) [ "$(id -u)" -eq 0 ] || stop "needs administrator rights"
+    [ -d /run/archiso ] && stop "this is Sputnik started from the USB stick: install it first"
+    [ -n "$card" ] || stop "there is no NVIDIA card in this computer"
+    [ $fits = yes ] || stop "this card is too old for the driver Arch has; the built-in one stays"
+    [ "$(df -Pk / | awk 'NR==2{print $4}')" -gt 3145728 ] || stop "not enough free space (3 GB are needed)"
+    echo "Making a restore point"; sputnik-timemachine auto "Before the NVIDIA driver" || echo "(no restore point could be made on this disk)"
+    [ -e /var/lib/pacman/db.lck ] && ! pgrep -x pacman >/dev/null && rm -f /var/lib/pacman/db.lck
+    # the module must match the kernel exactly, so the whole system is brought up to date with it
+    pacman -Syu --needed --noconfirm --noprogressbar --color never "${PK[@]}" || stop "the packages were not installed"
+    k=$(pacman -Qql linux | sed -n 's#^/usr/lib/modules/\([^/]*\)/vmlinuz$#\1#p')
+    if ! modinfo -k "$k" nvidia_drm >/dev/null 2>&1; then
+        pacman -Rns --noconfirm --noprogressbar --color never "${PK[@]}" >/dev/null 2>&1; image; stop "the driver does not fit the kernel $k yet; it was taken out again. Try in a few days."
+    fi
+    echo 'options nvidia_drm modeset=1 fbdev=1' > /etc/modprobe.d/sputnik-nvidia.conf
+    image || stop "the start image could not be built. Do not restart now; choose Remove first."
+    echo "The NVIDIA driver is installed. Restart the computer to use it." ;;
+remove) [ "$(id -u)" -eq 0 ] || stop "needs administrator rights"
+    have=(); for p in "${PK[@]}"; do pacman -Qq "$p" >/dev/null 2>&1 && have+=("$p"); done
+    [ ${#have[@]} = 0 ] || pacman -Rns --noconfirm --noprogressbar --color never "${have[@]}" || stop "the packages were not removed"
+    rm -f /etc/modprobe.d/sputnik-nvidia.conf; image || stop "the start image could not be built"
+    echo "The built-in driver is back after a restart." ;;
+*) exit 2 ;;
+esac

@@ -97,9 +97,9 @@ Scope {
                     color: "#66101a2c"; border.width: 1; border.color: root.error ? Theme.error : "#33ffffff"
                     opacity: surf.aod ? 0 : 1
                     Behavior on opacity { NumberAnimation { duration: 400 } }
-                    Rectangle { x: 8; anchors.verticalCenter: parent.verticalCenter; width: 46; height: 46; radius: 23; color: Theme.accent; Star { dim: 24; hi: "#fff"; lo: "#ffdfe3"; anchors.centerIn: parent } }
+                    Face { x: 8; anchors.verticalCenter: parent.verticalCenter; dim: 46; path: Me.face }
                     Column { anchors.left: parent.left; anchors.leftMargin: 68; anchors.verticalCenter: parent.verticalCenter; width: 120
-                        T { width: parent.width; text: Quickshell.env("USER") || "user"; size: 14; weight: 620; color: "#fff" }
+                        T { width: parent.width; text: Me.full; size: 14; weight: 620; color: "#fff" }
                         T { width: parent.width; text: root.error || (root.checking ? qsTr("Checking…") : qsTr("Locked")); size: 11; color: root.error ? "#ff9aa6" : "#b9c7e2" } }
                     TextInput {
                         id: pw

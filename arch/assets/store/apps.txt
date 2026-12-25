@@ -7,6 +7,17 @@ Heroic | games | flathub | com.heroicgameslauncher.hgl | com.heroicgameslauncher
 Lutris | games | arch | lutris | net.lutris.Lutris | net.lutris.Lutris | All your games in one place | كل ألعابك في مكان واحد
 Bottles | games | flathub | com.usebottles.bottles | com.usebottles.bottles | com.usebottles.bottles | Run Windows programs and games | شغّل برامج وألعاب ويندوز
 RetroArch | games | arch | retroarch | com.libretro.RetroArch | org.libretro.RetroArch | Classic console games | ألعاب الأجهزة القديمة
+SuperTuxKart | games | arch | supertuxkart | supertuxkart | net.supertuxkart.SuperTuxKart | Kart racing, also with friends | سباق سيارات، ومع الأصدقاء أيضًا
+osu! | games | flathub | sh.ppy.osu | sh.ppy.osu | sh.ppy.osu | Rhythm game | لعبة إيقاع
+Luanti | games | flathub | org.luanti.luanti | org.luanti.luanti | org.luanti.luanti | Free block worlds | عوالم مكعبات مجانية
+0 A.D. | games | flathub | com.play0ad.zeroad | com.play0ad.zeroad | com.play0ad.zeroad | Strategy in ancient times | استراتيجية في العصور القديمة
+Battle for Wesnoth | games | flathub | org.wesnoth.Wesnoth | org.wesnoth.Wesnoth | org.wesnoth.Wesnoth | Turn-based fantasy battles | معارك خيالية بالأدوار
+Dolphin Emulator | games | flathub | org.DolphinEmu.dolphin-emu | org.DolphinEmu.dolphin-emu | org.DolphinEmu.dolphin-emu | GameCube and Wii games | ألعاب GameCube وWii
+PPSSPP | games | flathub | org.ppsspp.PPSSPP | org.ppsspp.PPSSPP | org.ppsspp.PPSSPP | PSP games | ألعاب PSP
+PCSX2 | games | flathub | net.pcsx2.PCSX2 | net.pcsx2.PCSX2 | net.pcsx2.PCSX2 | PlayStation 2 games | ألعاب بلايستيشن 2
+Moonlight | games | flathub | com.moonlight_stream.Moonlight | com.moonlight_stream.Moonlight | com.moonlight_stream.Moonlight | Play games from another PC | العب من حاسوب آخر
+ProtonUp-Qt | games | flathub | net.davidotek.pupgui2 | net.davidotek.pupgui2 | net.davidotek.pupgui2 | Newer Proton versions for Steam | إصدارات أحدث من Proton لستيم
+Chess | games | flathub | org.gnome.Chess | org.gnome.Chess | org.gnome.Chess | Chess against the computer or a friend | شطرنج ضد الحاسوب أو صديق
 Discord | chat | arch | discord | discord | com.discordapp.Discord | Voice, video and text chat | محادثة صوتية ومرئية وكتابية
 Telegram | chat | arch | telegram-desktop | org.telegram.desktop | org.telegram.desktop | Fast messages | مراسلة سريعة
 WhatsApp (ZapZap) | chat | flathub | com.rtosta.zapzap | com.rtosta.zapzap | com.rtosta.zapzap | WhatsApp on the desktop | واتساب على الحاسوب
@@ -14,11 +25,21 @@ Signal | chat | arch | signal-desktop | signal | org.signal.Signal | Private mes
 Zoom | chat | flathub | us.zoom.Zoom | us.zoom.Zoom | us.zoom.Zoom | Video meetings | اجتماعات بالفيديو
 Slack | chat | flathub | com.slack.Slack | com.slack.Slack | com.slack.Slack | Chat for teams | محادثة لفرق العمل
 Thunderbird | chat | arch | thunderbird | org.mozilla.Thunderbird | org.mozilla.Thunderbird | Mail and calendar | البريد والتقويم
+Microsoft Teams | chat | flathub | com.github.IsmaelMartinez.teams_for_linux | com.github.IsmaelMartinez.teams_for_linux | com.github.IsmaelMartinez.teams_for_linux | Teams meetings, made by volunteers | اجتماعات Teams، من صنع متطوعين
+Element | chat | flathub | im.riot.Riot | im.riot.Riot | im.riot.Riot | Private chat on Matrix | محادثة خاصة على Matrix
+Vesktop | chat | flathub | dev.vencord.Vesktop | dev.vencord.Vesktop | dev.vencord.Vesktop | Discord with smooth screen sharing | ديسكورد مع مشاركة شاشة أفضل
 Google Chrome | web | flathub | com.google.Chrome | com.google.Chrome | com.google.Chrome | Google's browser | متصفح جوجل
 Brave | web | flathub | com.brave.Browser | com.brave.Browser | com.brave.Browser | Browser that blocks ads | متصفح يحجب الإعلانات
 Microsoft Edge | web | flathub | com.microsoft.Edge | com.microsoft.Edge | com.microsoft.Edge | Microsoft's browser | متصفح مايكروسوفت
 Chromium | web | arch | chromium | chromium | org.chromium.Chromium | The open browser Chrome is made from | المتصفح المفتوح الذي بُني عليه كروم
 qBittorrent | web | arch | qbittorrent | org.qbittorrent.qBittorrent | org.qbittorrent.qBittorrent | Torrent downloads | تنزيل ملفات التورنت
+Vivaldi | web | flathub | com.vivaldi.Vivaldi | com.vivaldi.Vivaldi | com.vivaldi.Vivaldi | Browser with many settings | متصفح كثير الإعدادات
+Opera | web | flathub | com.opera.Opera | com.opera.Opera | com.opera.Opera | Browser with a sidebar | متصفح بشريط جانبي
+Zen Browser | web | flathub | app.zen_browser.zen | app.zen_browser.zen | app.zen_browser.zen | Calm browser made from Firefox | متصفح هادئ مبني على فايرفوكس
+LibreWolf | web | flathub | io.gitlab.librewolf-community | io.gitlab.librewolf-community | io.gitlab.librewolf-community | Firefox with more privacy | فايرفوكس بخصوصية أكبر
+Transmission | web | flathub | com.transmissionbt.Transmission | com.transmissionbt.Transmission | com.transmissionbt.Transmission | Simple torrent downloads | تنزيل تورنت بسيط
+Parabolic | web | flathub | org.nickvision.tubeconverter | org.nickvision.tubeconverter | org.nickvision.tubeconverter | Download videos and music | تنزيل الفيديو والموسيقى
+Nextcloud | web | flathub | com.nextcloud.desktopclient.nextcloud | com.nextcloud.desktopclient.nextcloud | com.nextcloud.desktopclient.nextcloud | Your own cloud folder | مجلدك السحابي الخاص
 Spotify | media | flathub | com.spotify.Client | com.spotify.Client | com.spotify.Client | Music and podcasts | موسيقى وبودكاست
 VLC | media | arch | vlc vlc-plugins-all | vlc | org.videolan.VLC | Plays every video and song | يشغّل كل فيديو وأغنية
 OBS Studio | media | arch | obs-studio | com.obsproject.Studio | com.obsproject.Studio | Streaming and recording | بث وتسجيل
@@ -26,11 +47,26 @@ Audacity | media | arch | audacity | audacity | org.audacityteam.Audacity | Reco
 Kdenlive | media | arch | kdenlive | org.kde.kdenlive | org.kde.kdenlive | Edit videos | تحرير الفيديو
 Shotcut | media | arch | shotcut | org.shotcut.Shotcut | org.shotcut.Shotcut | Simple video editor | محرر فيديو بسيط
 HandBrake | media | arch | handbrake | fr.handbrake.ghb | fr.handbrake.ghb | Make videos smaller | تصغير حجم الفيديو
+Stremio | media | flathub | com.stremio.Stremio | com.stremio.Stremio | com.stremio.Stremio | Films and series in one place | أفلام ومسلسلات في مكان واحد
+FreeTube | media | flathub | io.freetubeapp.FreeTube | io.freetubeapp.FreeTube | io.freetubeapp.FreeTube | YouTube without ads or an account | يوتيوب بلا إعلانات ولا حساب
+Kodi | media | flathub | tv.kodi.Kodi | tv.kodi.Kodi | tv.kodi.Kodi | Media centre for the TV | مركز وسائط للتلفاز
+Strawberry | media | flathub | org.strawberrymusicplayer.strawberry | org.strawberrymusicplayer.strawberry | org.strawberrymusicplayer.strawberry | Your music collection | مجموعة موسيقاك
+MuseScore | media | flathub | org.musescore.MuseScore | org.musescore.MuseScore | org.musescore.MuseScore | Write sheet music | كتابة النوتات الموسيقية
+LMMS | media | flathub | io.lmms.LMMS | io.lmms.LMMS | io.lmms.LMMS | Make beats and songs | اصنع إيقاعات وأغاني
+Video Trimmer | media | flathub | org.gnome.gitlab.YaLTeR.VideoTrimmer | org.gnome.gitlab.YaLTeR.VideoTrimmer | org.gnome.gitlab.YaLTeR.VideoTrimmer | Cut a piece out of a video | قص جزء من فيديو
+Easy Effects | media | flathub | com.github.wwmm.easyeffects | com.github.wwmm.easyeffects | com.github.wwmm.easyeffects | Equalizer and sound effects | معادل صوت ومؤثرات
 GIMP | create | arch | gimp | gimp | org.gimp.GIMP | Edit photos | تحرير الصور
 Krita | create | arch | krita | org.kde.krita | org.kde.krita | Digital painting | الرسم الرقمي
 Inkscape | create | arch | inkscape | org.inkscape.Inkscape | org.inkscape.Inkscape | Logos and vector drawings | شعارات ورسوم متجهة
 Blender | create | arch | blender | blender | org.blender.Blender | 3D models and animation | نماذج ثلاثية الأبعاد وتحريك
 darktable | create | arch | darktable | org.darktable.darktable | org.darktable.Darktable | Develop raw photos | معالجة صور الكاميرا الخام
+Pinta | create | flathub | com.github.PintaProject.Pinta | com.github.PintaProject.Pinta | com.github.PintaProject.Pinta | Simple drawing, like Paint | رسم بسيط مثل الرسّام
+digiKam | create | flathub | org.kde.digikam | org.kde.digikam | org.kde.digikam | Sort your photos | رتّب صورك
+FreeCAD | create | flathub | org.freecad.FreeCAD | org.freecad.FreeCAD | org.freecad.FreeCAD | Design parts in 3D | تصميم قطع ثلاثية الأبعاد
+PrusaSlicer | create | flathub | com.prusa3d.PrusaSlicer | com.prusa3d.PrusaSlicer | com.prusa3d.PrusaSlicer | Prepare 3D prints | تجهيز الطباعة ثلاثية الأبعاد
+Scribus | create | flathub | net.scribus.Scribus | net.scribus.Scribus | net.scribus.Scribus | Magazines and posters | مجلات وملصقات
+Synfig Studio | create | flathub | org.synfig.SynfigStudio | org.synfig.SynfigStudio | org.synfig.SynfigStudio | 2D animation | رسوم متحركة ثنائية الأبعاد
+draw.io | create | flathub | com.jgraph.drawio.desktop | com.jgraph.drawio.desktop | com.jgraph.drawio.desktop | Diagrams and charts | مخططات ورسوم بيانية
 LibreOffice | office | arch | libreoffice-fresh | libreoffice-startcenter | org.libreoffice.LibreOffice | Documents, sheets and slides | مستندات وجداول وعروض
 ONLYOFFICE | office | flathub | org.onlyoffice.desktopeditors | org.onlyoffice.desktopeditors | org.onlyoffice.desktopeditors | Looks and works much like Microsoft Office | يشبه مايكروسوفت أوفيس كثيرًا
 Obsidian | office | arch | obsidian | obsidian | md.obsidian.Obsidian | Linked notes | ملاحظات مترابطة
@@ -38,12 +74,22 @@ Okular | office | arch | okular | org.kde.okular | org.kde.okular | Read and mar
 Xournal++ | office | arch | xournalpp | com.github.xournalpp.xournalpp | com.github.xournalpp.xournalpp | Handwritten notes | ملاحظات بخط اليد
 calibre | office | arch | calibre | calibre-gui | com.calibre_ebook.calibre | Your e-book library | مكتبة كتبك الإلكترونية
 Anki | office | flathub | net.ankiweb.Anki | net.ankiweb.Anki | net.ankiweb.Anki | Flash cards for studying | بطاقات للمذاكرة
+Joplin | office | flathub | net.cozic.joplin_desktop | net.cozic.joplin_desktop | net.cozic.joplin_desktop | Notes that sync with your phone | ملاحظات تتزامن مع هاتفك
+Foliate | office | flathub | com.github.johnfactotum.Foliate | com.github.johnfactotum.Foliate | com.github.johnfactotum.Foliate | Read e-books | قراءة الكتب الإلكترونية
+Zotero | office | flathub | org.zotero.Zotero | org.zotero.Zotero | org.zotero.Zotero | Sources for school and research | مصادر للدراسة والبحث
+PDF Arranger | office | flathub | com.github.jeromerobert.pdfarranger | com.github.jeromerobert.pdfarranger | com.github.jeromerobert.pdfarranger | Join, split and turn PDF pages | دمج صفحات PDF وتقسيمها وتدويرها
+Planify | office | flathub | io.github.alainm23.planify | io.github.alainm23.planify | io.github.alainm23.planify | To-do lists | قوائم المهام
+GeoGebra | office | flathub | org.geogebra.GeoGebra | org.geogebra.GeoGebra | org.geogebra.GeoGebra | Maths for school | رياضيات للمدرسة
 VS Code | dev | flathub | com.visualstudio.code | com.visualstudio.code | com.visualstudio.code | Code editor | محرر الأكواد
 Roblox Studio (Vinegar) | dev | flathub | org.vinegarhq.Vinegar | org.vinegarhq.Vinegar | org.vinegarhq.Vinegar | Make Roblox games | اصنع ألعاب روبلوكس
 Godot | dev | arch | godot | org.godotengine.Godot | org.godotengine.Godot | Make 2D and 3D games | اصنع ألعابًا ثنائية وثلاثية الأبعاد
 GitHub Desktop | dev | flathub | io.github.shiftey.Desktop | io.github.shiftey.Desktop | io.github.shiftey.Desktop | GitHub without commands | جيت هب بلا أوامر
 Android Studio | dev | flathub | com.google.AndroidStudio | com.google.AndroidStudio | com.google.AndroidStudio | Make Android apps | اصنع تطبيقات أندرويد
 Postman | dev | flathub | com.getpostman.Postman | com.getpostman.Postman | com.getpostman.Postman | Test web APIs | اختبار واجهات الويب
+VSCodium | dev | flathub | com.vscodium.codium | com.vscodium.codium | com.vscodium.codium | VS Code without Microsoft's tracking | VS Code بلا تتبع من مايكروسوفت
+Arduino IDE | dev | flathub | cc.arduino.IDE2 | cc.arduino.IDE2 | cc.arduino.IDE2 | Program Arduino boards | برمجة لوحات أردوينو
+DBeaver | dev | flathub | io.dbeaver.DBeaverCommunity | io.dbeaver.DBeaverCommunity | io.dbeaver.DBeaverCommunity | Look into databases | تصفح قواعد البيانات
+Unity Hub | dev | flathub | com.unity.UnityHub | com.unity.UnityHub | com.unity.UnityHub | Make games with Unity | اصنع ألعابًا بمحرك Unity
 Bitwarden | tools | arch | bitwarden | bitwarden | com.bitwarden.desktop | Password manager | مدير كلمات المرور
 KeePassXC | tools | arch | keepassxc | org.keepassxc.KeePassXC | org.keepassxc.KeePassXC | Passwords kept only on this computer | كلمات مرور محفوظة على هذا الجهاز فقط
 LocalSend | tools | flathub | org.localsend.localsend_app | org.localsend.localsend_app | org.localsend.localsend_app | Send files to your phone over Wi-Fi | أرسل الملفات إلى هاتفك عبر الواي فاي
@@ -51,3 +97,8 @@ RustDesk | tools | flathub | com.rustdesk.RustDesk | com.rustdesk.RustDesk | com
 Disks | tools | arch | gnome-disk-utility | org.gnome.DiskUtility | - | Change disk partitions | تعديل أقسام القرص
 FileZilla | tools | arch | filezilla | filezilla | org.filezillaproject.Filezilla | Files on a server (FTP) | ملفات على خادم (FTP)
 Flatseal | tools | flathub | com.github.tchx84.Flatseal | com.github.tchx84.Flatseal | com.github.tchx84.Flatseal | What each Flathub app may use | صلاحيات تطبيقات Flathub
+Remmina | tools | flathub | org.remmina.Remmina | org.remmina.Remmina | org.remmina.Remmina | Connect to another desktop | الاتصال بسطح مكتب آخر
+AnyDesk | tools | flathub | com.anydesk.Anydesk | com.anydesk.Anydesk | com.anydesk.Anydesk | Help someone from far away | مساعدة شخص عن بُعد
+Pika Backup | tools | flathub | org.gnome.World.PikaBackup | org.gnome.World.PikaBackup | org.gnome.World.PikaBackup | Backups to another disk | نسخ احتياطي على قرص آخر
+Czkawka | tools | flathub | com.github.qarmin.czkawka | com.github.qarmin.czkawka | com.github.qarmin.czkawka | Find files you have twice | إيجاد الملفات المكررة
+Impression | tools | flathub | io.gitlab.adhami3310.Impression | io.gitlab.adhami3310.Impression | io.gitlab.adhami3310.Impression | Write a system onto a USB stick | كتابة نظام على ذاكرة USB

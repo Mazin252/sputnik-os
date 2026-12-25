@@ -3,6 +3,9 @@
 #   store icons               fetches the pictures of the listed programs from Flathub (once, into the cache)
 #   store install ID          a program from flathub.org, for this user only: no administrator password
 #   store remove ID | store list
+#   store updates             programs from Flathub with a newer version: id, name, version, download size
+#   store update              updates them all (and the parts they share)
+#   store search JSON | store details ID      asks flathub.org, only while the App Store is used
 set -u; export LC_ALL=C.UTF-8
 ok() { [[ $1 =~ ^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+){2,}$ ]]; }
 C=${XDG_CACHE_HOME:-$HOME/.cache}/sputnik/store
@@ -18,6 +21,14 @@ install) ok "${2:-}" || exit 2
     flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || exit 1
     exec flatpak install --user --noninteractive -y flathub "$2" ;;
 remove) ok "${2:-}" || exit 2; flatpak uninstall --user --noninteractive -y "$2" && flatpak uninstall --user --unused --noninteractive -y ;;
+updates) command -v flatpak >/dev/null || exit 0; flatpak remotes --user --columns=name 2>/dev/null | grep -qx flathub || exit 0
+    exec flatpak remote-ls --user --updates --columns=application,name,version,download-size ;;
+update) command -v flatpak >/dev/null || exit 0; exec flatpak update --user --noninteractive -y ;;
+# search JSON: all of Flathub. details ID: three lines of JSON, about the program, its size and permissions, and who checked it
+search) curl -sf --proto =https --connect-timeout 8 --max-time 15 -A "" -H 'Content-Type: application/json' --data-raw "$2" https://flathub.org/api/v2/search ;;
+details) ok "${2:-}" || exit 2; d=$(mktemp -d) || exit 1; trap 'rm -rf "${d:?}"' EXIT; i=0
+    for u in "appstream/$2" "summary/$2" "verification/$2/status"; do i=$((i + 1)); curl -sf --proto =https --connect-timeout 8 --max-time 15 -A "" -o "$d/$i" "https://flathub.org/api/v2/$u" & done; wait
+    for i in 1 2 3; do { cat "$d/$i" 2>/dev/null || echo '{}'; } | tr -d '\n'; echo; done ;;
 list) command -v flatpak >/dev/null && flatpak list --app --columns=application 2>/dev/null; exit 0 ;;
 *) exit 2 ;;
 esac

@@ -1,0 +1,8 @@
+#!/bin/sh
+exec tail -n +3 "$0"
+# the entries are written by "sputnik-timemachine menu" whenever a restore point is made or deleted
+if [ -s $prefix/sputnik-earlier.cfg ]; then
+submenu "Earlier versions of Sputnik (your files stay)" --class sputnik {
+    source $prefix/sputnik-earlier.cfg
+}
+fi

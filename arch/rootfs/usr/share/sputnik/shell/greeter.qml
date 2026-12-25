@@ -48,7 +48,9 @@ ShellRoot {
                 LayoutMirroring.childrenInherit: true
                 anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 38 }
                 spacing: 13
-                Star { dim: 66; anchors.horizontalCenter: parent.horizontalCenter }
+                Item { anchors.horizontalCenter: parent.horizontalCenter; width: 92; height: fc.has ? 92 : 66
+                    Star { visible: !fc.has; dim: 66; anchors.centerIn: parent }
+                    Face { id: fc; visible: has; dim: 92; path: /^[a-z][a-z0-9_-]*$/.test(un.text) ? "/var/lib/sputnik/faces/" + un.text + ".png" : "" } }
                 T { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Welcome to Sputnik"); size: 25; weight: 640; color: "#fff"; topPadding: 8 }
                 T { anchors.horizontalCenter: parent.horizontalCenter; text: "ZERO GRAVITY"; font.letterSpacing: 3; size: 13; color: "#b4c3de"; bottomPadding: 10 }
                 Row { visible: shell.users.length > 1; anchors.horizontalCenter: parent.horizontalCenter; spacing: 8; Repeater { model: shell.users; Btn { required property var modelData; text: modelData[1] || modelData[0]; kind: "fill"; checked: un.text === modelData[0]; onClicked: { un.text = modelData[0]; pw.input.forceActiveFocus() } } } }

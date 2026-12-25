@@ -4,7 +4,7 @@ import QtQuick
 
 // One motion language. Durations in ms (0.6 targets), scaled by the user's animation setting. Compositor timings: hypr/sputnik.lua
 Singleton {
-    readonly property bool on: Config.d.motion > 0 && !Config.d.reduceMotion && Perf.profile !== "safe" && !Perf.software
+    readonly property bool on: Config.d.motion > 0 && !Config.d.reduceMotion && !Perf.game && Perf.profile !== "safe" && !Perf.software
     readonly property real k: on ? (Perf.plain ? 0.75 : 1) / Config.d.motion : 0
     readonly property int hover: 110 * k
     readonly property int press: 90 * k

@@ -46,7 +46,10 @@ PanelWindow {
         over = Math.min(apps.length, !onto && (Lang.rtl ? fx <= 0.24 : fx >= 0.76) ? i + 1 : i)
     }
     function drop() {
-        const h = held, t = apps[over]; held = null; flip.stop(); if (over < 0 || t === h) return
+        const h = held, t = apps[over], c = panel.mapFromItem(null, ghost.x + ghost.width / 2, ghost.y + ghost.height / 2); held = null; flip.stop()
+        // let go outside the panel: onto the desktop
+        if (over < 0 && !h.folder && !panel.contains(c)) { if (!Config.d.deskApps.includes(h.id)) Config.d.deskApps = [...Config.d.deskApps, h.id]; Config.d.deskShow = true; Panels.close(); return }
+        if (over < 0 || t === h) return
         if (onto && t) { if (t.folder) Apps.toFolder(t.id, h); else Apps.makeFolder(t, h) } else Apps.reorder(h, t)
     }
     Timer { id: flip; property int d: 0; interval: 650; repeat: true; onTriggered: win.page = Math.max(0, Math.min(win.pages - 1, win.page + d)) }
@@ -200,7 +203,9 @@ PanelWindow {
                                             { sep: true },
                                             ...(win.opened ? [{ text: qsTr("Take out of the folder"), icon: "folder_off", run: () => Apps.fromFolder(win.folder, a) }] : Config.d.appFolders.slice(0, 5).filter(f => !f.apps.includes(a.id)).map(f => ({ text: qsTr("Put into “%1”").arg(f.name), icon: "folder", run: () => Apps.toFolder(f.id, a) }))),
                                             { text: Config.d.favorites.includes(a.id) ? qsTr("Remove from favorites") : qsTr("Add to favorites"), icon: "favorite", run: () => Config.toggleIn("favorites", a.id) },
-                                            { text: Config.d.dockApps.includes(a.id) ? qsTr("Remove from dock") : qsTr("Keep in dock"), icon: "push_pin", run: () => Config.toggleIn("dockApps", a.id) } ] }
+                                            { text: Config.d.deskApps.includes(a.id) ? qsTr("Remove from the desktop") : qsTr("Put on the desktop"), icon: "desktop_windows", run: () => { if (!Config.d.deskApps.includes(a.id)) Config.d.deskShow = true; Config.toggleIn("deskApps", a.id) } },
+                                            { text: Config.d.dockApps.includes(a.id) ? qsTr("Remove from dock") : qsTr("Keep in dock"), icon: "push_pin", run: () => Config.toggleIn("dockApps", a.id) },
+                                            ...(a.id.startsWith("appimage-") ? [{ sep: true }, { text: qsTr("Remove this app"), icon: "delete", danger: true, run: () => { Config.d.dockApps = Config.d.dockApps.filter(x => x !== a.id); Config.d.deskApps = Config.d.deskApps.filter(x => x !== a.id); Quickshell.execDetached(["/usr/lib/sputnik/foreign", "remove", a.id]) } }] : []) ] }
                                     }
                                 }
                             }

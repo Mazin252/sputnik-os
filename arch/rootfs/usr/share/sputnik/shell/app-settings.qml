@@ -13,10 +13,13 @@ ShellRoot {
         w: 1240; h: 780
         page: ({ dock: "dock", themes: "themes" })[Quickshell.env("SPUTNIK_PAGE")] || Quickshell.env("SPUTNIK_PAGE") || "optimization"
         pages: [
+            { id: "account", name: qsTr("Your account"), icon: "account_circle", page: account },
+            { id: "privacy", name: qsTr("Privacy"), icon: "shield", page: privacy },
             { id: "optimization", name: qsTr("Optimization"), icon: "rocket_launch", page: optimization },
             { id: "language", name: qsTr("Language and fonts"), icon: "language", page: language },
             { id: "boot", name: qsTr("Boot experience"), icon: "power_settings_new", page: boot },
-            { id: "themes", name: qsTr("Appearance"), icon: "palette", page: themes, group: qsTr("Look") },
+            { id: "customise", name: qsTr("Customise"), icon: "tune", page: customise, group: qsTr("Look") },
+            { id: "themes", name: qsTr("Appearance"), icon: "palette", page: themes },
             { id: "wallpapers", name: qsTr("Wallpaper"), icon: "wallpaper", page: walls },
             { id: "colors", name: qsTr("Colors"), icon: "contrast", page: colors },
             { id: "glass", name: qsTr("Glass and blur"), icon: "blur_on", page: glass },
@@ -34,7 +37,123 @@ ShellRoot {
             { id: "keys", name: qsTr("Keyboard shortcuts"), icon: "keyboard", page: keysPage },
             { id: "clipboard", name: qsTr("Clipboard"), icon: "content_paste", page: clipPage },
             { id: "access", name: qsTr("Accessibility"), icon: "accessibility_new", page: access },
-            { id: "profiles", name: qsTr("Profiles"), icon: "save", page: profiles } ]
+            { id: "profiles", name: qsTr("Profiles"), icon: "save", page: profiles },
+            { id: "report", name: qsTr("Report a problem"), icon: "bug_report", page: report } ]
+
+        // ---- the person: name and picture
+        Component { id: account; PageScroll {
+            id: ac
+            property string fresh: ""               // the picture that is being cropped
+            property string msg: ""
+            Component.onCompleted: Me.loadBuiltin()
+            Run { id: prep; onDone: (o, c) => { if (c === 0) { ac.msg = ""; ac.fresh = o.trim() } else ac.msg = qsTr("This picture cannot be read") } }
+            Process { id: pickFace; command: ["/usr/lib/sputnik/pick-file", "image"]; stdout: StdioCollector { onStreamFinished: { const p = text.trim(); if (p) prep.go(["/usr/lib/sputnik/face", "prepare", p]) } } }
+            Card { width: parent.width; height: 132
+                Face { id: big; anchors { left: parent.left; leftMargin: 24; verticalCenter: parent.verticalCenter } dim: 92; path: Me.face; name: Me.full }
+                Column { anchors { left: big.right; leftMargin: 20; verticalCenter: parent.verticalCenter } spacing: 3
+                    T { text: Me.full; size: 21; weight: 640 } T { visible: Me.user !== Me.full; text: Me.user; size: 13; dim: true }
+                    T { text: qsTr("Shown on the login screen, the lock screen and here"); size: 12; dim: true } } }
+            Group { visible: ac.fresh !== ""; title: qsTr("Choose the part to keep"); note: qsTr("Drag to move, scroll to zoom")
+                Row { spacing: 26; topPadding: 4; bottomPadding: 10
+                    CropBox { id: crop; width: 280; height: 280; source: ac.fresh ? "file://" + ac.fresh : "" }
+                    Column { anchors.verticalCenter: parent.verticalCenter; spacing: 14
+                        T { text: qsTr("Zoom"); size: 13; dim: true }
+                        Slide { width: 240; from: 1; to: 4; value: crop.zoom; onMoved: v => crop.zoom = v }
+                        Row { spacing: 8
+                            Btn { text: qsTr("Use this picture"); kind: "accent"; size: 38; enabled: crop.ready; onClicked: { Me.set(ac.fresh, crop.atX, crop.atY, crop.side); ac.fresh = "" } }
+                            Btn { text: qsTr("Cancel"); kind: "fill"; size: 38; onClicked: ac.fresh = "" } } } } }
+            Group { title: qsTr("Picture"); note: ac.msg || Me.error || qsTr("Stays on this computer, never sent anywhere")
+                Rowi { label: qsTr("Your own photo"); note: qsTr("Where and when it was taken is removed from the copy"); Btn { text: qsTr("Choose a picture…"); icon: "add"; kind: "fill"; enabled: !prep.running; onClicked: pickFace.running = true } Btn { visible: Me.face !== ""; text: qsTr("Remove"); kind: "fill"; onClicked: Me.clear() } }
+                Flow { width: parent.width; spacing: 12; topPadding: 6; bottomPadding: 10
+                    Repeater { model: Me.builtin
+                        Round { required property string modelData; width: 72; height: 72; radius: 36; source: "file://" + modelData; px: 144
+                            Rectangle { anchors.fill: parent; radius: 36; color: "transparent"; border.width: ft.hot ? 3 : 0; border.color: Theme.accent } Tap { id: ft; anchors.fill: parent; onClicked: Me.set(modelData, 0, 0, 0) } } } } }
+            Group { title: qsTr("Password")
+                Rowi { label: qsTr("Change the password"); note: qsTr("Opens a terminal that asks for the old and the new one"); Btn { text: qsTr("Change…"); kind: "fill"; onClicked: Apps.run(["xfce4-terminal", "--hold", "-e", "passwd"]) } } }
+        } }
+
+        // ---- everything about privacy in one place
+        Component { id: privacy; PageScroll {
+            id: pv
+            property var st: ({})
+            property string msg: ""
+            property var apps: []
+            Run { id: stat; auto: true; command: ["/usr/lib/sputnik/privacy", "status"]; onDone: o => { const m = {}; for (const l of o.trim().split("\n")) { const i = l.indexOf("="); m[l.slice(0, i)] = l.slice(i + 1) } pv.st = m } }
+            Run { id: put; onDone: (o, c) => { pv.msg = c === 0 ? "" : c === 126 || c === 127 ? qsTr("Not changed") : qsTr("That did not work"); stat.go() } }
+            function set(k, v) { put.go(["pkexec", "/usr/lib/sputnik/privacy", "set", k, v]) }
+            Run { id: acc; auto: true; command: ["/usr/lib/sputnik/app-access", "list"]; onDone: o => pv.apps = o.trim().split("\n").filter(l => l).map(l => { const p = l.split("\t"); return { id: p[0], name: p[1], network: p[2], files: p[3], devices: p[4], sound: p[5] } }) }
+            Run { id: accSet; onDone: () => acc.go(["/usr/lib/sputnik/app-access", "list"]) }
+            Card { width: parent.width; height: 74
+                Icon { id: sh; anchors { left: parent.left; leftMargin: 20; verticalCenter: parent.verticalCenter } name: "verified_user"; size: 32; color: Theme.success }
+                Column { anchors { left: sh.right; leftMargin: 16; right: parent.right; rightMargin: 18; verticalCenter: parent.verticalCenter } spacing: 2
+                    T { width: parent.width; text: qsTr("Sputnik collects nothing about you"); size: 15; weight: 620 }
+                    T { width: parent.width; text: qsTr("No account, no usage numbers, no crash reports. Below is everything the system itself asks the internet, with a switch for each."); size: 12; dim: true; wrapMode: Text.Wrap; maximumLineCount: 2 } } }
+            Group { title: qsTr("Protection"); note: pv.msg
+                Rowi { label: qsTr("Firewall"); note: qsTr("Other computers cannot reach this one unless you allow it"); Toggle { on: pv.st.firewall === "on"; enabled: !put.running; onToggled: v => pv.set("firewall", v ? "on" : "off") } }
+                Rowi { visible: pv.st.firewall === "on"; label: qsTr("Let phones nearby send files here"); note: qsTr("Opens the door for LocalSend only"); Toggle { on: pv.st.nearby === "on"; enabled: !put.running; onToggled: v => pv.set("nearby", v ? "on" : "off") } }
+                Rowi { label: qsTr("Disk encryption"); note: pv.st.live === "yes" ? qsTr("Can be chosen when Sputnik is installed") : pv.st.disk === "on" ? qsTr("Your files cannot be read without the disk password") : qsTr("Off. It can only be switched on while installing Sputnik"); Icon { name: pv.st.disk === "on" ? "lock" : "lock_open"; size: 22; color: pv.st.disk === "on" ? Theme.success : Theme.text2 } }
+                Rowi { label: qsTr("Wi-Fi address"); note: qsTr("Networks recognise a computer by it. Applies when you connect next"); Choice { enabled: !put.running; options: [["network", qsTr("Per network")], ["always", qsTr("New each time")], ["real", qsTr("The real one")]]; value: pv.st.address; onPicked: v => pv.set("address", v) } } }
+            Group { title: qsTr("What goes online"); note: qsTr("Only what is on this list")
+                Rowi { label: qsTr("Finding websites (DNS)"); note: pv.st.namesnow === "encrypted" ? qsTr("Encrypted through Quad9, which keeps no personal data") : pv.st.namesnow === "blocked" ? qsTr("This network blocks encryption; its own service is used for now") : qsTr("The service of your network can see which websites you open"); Choice { enabled: !put.running; options: [["auto", qsTr("Encrypted")], ["always", qsTr("Always")], ["network", qsTr("Off")]]; value: pv.st.names; onPicked: v => pv.set("names", v) } }
+                Rowi { label: qsTr("Login pages of hotels and schools"); note: qsTr("Asks ping.archlinux.org whether the internet is reachable"); Toggle { on: pv.st.portal === "on"; enabled: !put.running; onToggled: v => pv.set("portal", v ? "on" : "off") } }
+                Rowi { label: qsTr("Exact time"); note: qsTr("Asks the time servers of the Arch project"); Toggle { on: pv.st.clock === "on"; enabled: !put.running; onToggled: v => pv.set("clock", v ? "on" : "off") } }
+                Rowi { label: qsTr("New versions of Sputnik"); note: qsTr("Asks GitHub once a day; nothing about this computer is sent"); Toggle { on: Config.d.updateCheck; onToggled: v => Config.d.updateCheck = v } }
+                Rowi { label: qsTr("Weather"); note: qsTr("Sends the town you chose to Open-Meteo, only while this is on"); Toggle { on: Config.d.weatherEnabled; onToggled: v => Config.d.weatherEnabled = v } }
+                Rowi { label: qsTr("App Store and updates"); note: qsTr("Flathub and the Arch servers, only while you use the App Store") } }
+            Group { title: qsTr("What apps may use"); note: qsTr("Applies when the app is opened next")
+                T { visible: !pv.apps.length; width: parent.width; height: 34; text: acc.running ? qsTr("Checking…") : qsTr("No apps from Flathub are installed"); size: 13; dim: true }
+                Repeater { model: ScriptModel { values: pv.apps; objectProp: "id" }
+                    Rowi { id: ar; required property var modelData; label: modelData.name
+                        Repeater { model: [["network", "language", qsTr("Internet")], ["files", "folder", qsTr("Your files")], ["devices", "photo_camera", qsTr("Camera")], ["sound", "mic", qsTr("Sound and microphone")]]
+                            Btn { required property var modelData; readonly property string has: ar.modelData[modelData[0]]; visible: has !== "-"; size: 32; kind: "fill"; icon: modelData[1]; text: modelData[2]; checked: has === "on"; opacity: has === "on" ? 1 : 0.6; enabled: !accSet.running && !acc.running
+                                onClicked: accSet.go(["/usr/lib/sputnik/app-access", "set", ar.modelData.id, modelData[0], has === "on" ? "off" : "on"]) } } } }
+                T { width: parent.width; text: qsTr("Programs from Arch, such as Files or the terminal, are not locked in: they can use everything you can."); size: 12; dim: true; wrapMode: Text.Wrap; bottomPadding: 6 } }
+            Group { title: qsTr("Traces on this computer")
+                Rowi { label: qsTr("Remember what I copied"); note: qsTr("The clipboard list, forgotten when you sign out"); Toggle { on: Config.d.clipHistory; onToggled: v => Config.d.clipHistory = v } }
+                Rowi { label: qsTr("Forget recent files, recent apps and copied things"); note: qsTr("Your files are not touched"); Btn { property bool done: false; text: done ? qsTr("Forgotten") : qsTr("Forget now"); kind: "fill"; onClicked: { done = true; Config.d.recents = []; Quickshell.execDetached(["sh", "-c", 'rm -f "$HOME/.local/share/recently-used.xbel"; sputnik-ipc clipboard clear']) } } } }
+        } }
+
+        // ---- the look of the desktop, collected
+        Component { id: customise; PageScroll {
+            id: cu
+            Grid { id: tiles; width: parent.width; columns: 4; spacing: 10
+                Repeater { model: [["themes", "palette", qsTr("Appearance")], ["wallpapers", "wallpaper", qsTr("Wallpaper")], ["colors", "contrast", qsTr("Colors")], ["glass", "blur_on", qsTr("Glass and blur")], ["dock", "dock_to_bottom", qsTr("Dock")], ["bar", "toolbar", qsTr("Top bar")], ["widgets", "widgets", qsTr("Widgets")], ["icons", "mouse", qsTr("Icons and cursor")], ["windows", "web_asset", qsTr("Windows")], ["lock", "lock", qsTr("Lock screen")], ["motion", "animation", qsTr("Animations")], ["account", "account_circle", qsTr("Your picture")]]
+                    Rectangle { required property var modelData; width: (tiles.width - 30) / 4; height: 78; radius: 16; color: tt.hot ? Theme.hover : Theme.fill; border.width: 1; border.color: Theme.line
+                        Column { anchors.centerIn: parent; width: parent.width - 12; spacing: 6; Icon { anchors.horizontalCenter: parent.horizontalCenter; name: modelData[1]; size: 25; color: Theme.accent } T { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: modelData[2]; size: 13; weight: 560 } }
+                        Tap { id: tt; anchors.fill: parent; onClicked: win.page = modelData[0] } } } }
+            Group { title: qsTr("Quick changes")
+                Rowi { label: qsTr("Theme"); Row { spacing: 8; Repeater { model: Theme.themes; Rectangle { required property var modelData; width: 30; height: 30; radius: 15; color: modelData.accent ?? Theme.accent; border.width: Config.d.theme === modelData.id ? 3 : 1; border.color: Config.d.theme === modelData.id ? Theme.text : Theme.line; Tap { anchors.fill: parent; onClicked: Theme.apply(modelData.id) } } } } }
+                Rowi { label: qsTr("Dock position"); Choice { options: [["left", qsTr("Left")], ["bottom", qsTr("Bottom")], ["right", qsTr("Right")]]; value: Config.d.dockEdge; onPicked: v => Config.d.dockEdge = v } }
+                Rowi { label: qsTr("Dock size"); Num { from: 32; to: 64; value: Config.d.dockIcon; unit: qsTr(" px"); onMoved: v => Config.d.dockIcon = Math.round(v / 2) * 2 } }
+                Rowi { label: qsTr("Top bar height"); Num { from: 30; to: 54; value: Config.d.barHeight; unit: qsTr(" px"); onMoved: v => Config.d.barHeight = Math.round(v) } }
+                Rowi { label: qsTr("A maximised window fills the whole screen"); note: qsTr("The dock and the top bar wait at the edges of the screen"); Toggle { on: Config.d.maxFull; onToggled: v => Config.d.maxFull = v } }
+                Rowi { label: qsTr("Move the widgets"); Btn { text: qsTr("Edit now"); kind: "fill"; onClicked: { Quickshell.execDetached(["sputnik-ipc", "desktop", "edit"]); Qt.quit() } } } }
+            Group { title: qsTr("Icons on the desktop"); note: qsTr("Drag an app out of the launcher onto the desktop")
+                Rowi { label: qsTr("Show icons on the desktop"); Toggle { on: Config.d.deskShow; onToggled: v => Config.d.deskShow = v } }
+                Rowi { visible: Config.d.deskShow; label: qsTr("The files of the Desktop folder too"); Toggle { on: Config.d.deskFiles; onToggled: v => Config.d.deskFiles = v } }
+                Rowi { visible: Config.d.deskShow; label: qsTr("Size"); Choice { options: [[40, qsTr("Small")], [52, qsTr("Normal")], [68, qsTr("Large")]]; value: Config.d.deskSize; onPicked: v => Config.d.deskSize = v } }
+                Rowi { visible: Config.d.deskShow; label: qsTr("Tidy up"); note: qsTr("Every icon goes back to the first free place"); Btn { text: qsTr("Tidy up"); kind: "fill"; onClicked: Config.d.deskPlaces = ({}) } }
+                Flow { visible: Config.d.deskShow; width: parent.width; spacing: 8; topPadding: 6; bottomPadding: 8
+                    Repeater { model: Apps.all; Btn { required property var modelData; readonly property bool there: Config.d.deskApps.includes(modelData.id); text: Apps.title(modelData); icon: there ? "check" : "add"; checked: there; kind: "fill"; size: 32; onClicked: Config.toggleIn("deskApps", modelData.id) } } } }
+        } }
+
+        // ---- a report the user can read, save and send themself
+        Component { id: report; PageScroll {
+            id: rp
+            property string text_: ""
+            property string msg: ""
+            Run { id: make; command: ["/usr/lib/sputnik/report"]; onDone: (o, c) => rp.text_ = o.trim() }
+            Run { id: keep; onDone: (o, c) => rp.msg = c === 0 ? qsTr("Saved: %1").arg(o.trim().replace(Config.home, "~")) : qsTr("That did not work") }
+            Group { title: qsTr("Report a problem"); note: rp.msg
+                T { width: parent.width; text: qsTr("Collects details of this computer and the errors since it was started. Your name, files, networks and addresses are taken out. You read it first, and it is only sent when you send it yourself."); size: 13; dim: true; wrapMode: Text.Wrap; bottomPadding: 8; maximumLineCount: 4 }
+                Row { spacing: 8; bottomPadding: 8
+                    Btn { text: make.running ? qsTr("Collecting…") : rp.text_ ? qsTr("Collect again") : qsTr("Make the report"); icon: "summarize"; kind: rp.text_ ? "fill" : "accent"; size: 38; enabled: !make.running; onClicked: { rp.msg = ""; make.go() } }
+                    Btn { visible: rp.text_ !== ""; text: qsTr("Copy"); icon: "content_copy"; kind: "fill"; size: 38; onClicked: { Quickshell.clipboardText = rp.text_; rp.msg = qsTr("Copied") } }
+                    Btn { visible: rp.text_ !== ""; text: qsTr("Save"); icon: "save"; kind: "fill"; size: 38; onClicked: keep.go(["sh", "-c", 'exec /usr/lib/sputnik/report "$(xdg-user-dir DOCUMENTS)/sputnik-report-$(date +%Y%m%d-%H%M).txt"']) }
+                    Btn { visible: rp.text_ !== ""; text: qsTr("Open GitHub"); icon: "open_in_new"; kind: "fill"; size: 38; onClicked: Quickshell.execDetached(["xdg-open", "https://github.com/Mazin252/sputnik-os/issues"]) } } }
+            Group { visible: rp.text_ !== ""; title: qsTr("This is everything in it")
+                T { width: parent.width; text: rp.text_; size: 11.5; font.family: Theme.mono; wrapMode: Text.WrapAnywhere; elide: Text.ElideNone; horizontalAlignment: Text.AlignLeft; bottomPadding: 8 } }
+        } }
 
         Component { id: themes; Studio { onOpenPage: p => win.page = p } }
 
@@ -98,6 +217,7 @@ ShellRoot {
                 Rowi { label: qsTr("Tile windows"); note: qsTr("Windows fill the screen side by side instead of floating"); Toggle { on: Config.d.tiling; onToggled: v => { Config.d.tiling = v; Hypr.setTiling(v) } } } }
             Group { title: qsTr("Behaviour")
                 Rowi { label: qsTr("Snap windows at the screen edges"); note: qsTr("Drag a window to a side, a corner or the top"); Toggle { on: Config.d.edgeSnap; onToggled: v => Config.d.edgeSnap = v } }
+                Rowi { label: qsTr("A maximised window fills the whole screen"); note: qsTr("The dock and the top bar wait at the edges of the screen"); Toggle { on: Config.d.maxFull; onToggled: v => Config.d.maxFull = v } }
                 Rowi { label: qsTr("Remember size and position"); note: qsTr("Programs open the way they were closed"); Toggle { on: Config.d.rememberWindows; onToggled: v => Config.d.rememberWindows = v } }
                 Rowi { label: qsTr("Keyboard shortcuts"); note: qsTr("All optional"); Btn { text: qsTr("Open"); kind: "fill"; onClicked: win.page = "keys" } } }
         } }
@@ -226,6 +346,7 @@ ShellRoot {
                 Rowi { label: qsTr("Temporary files, thumbnails and old packages"); note: cg.msg || (cg.size ? qsTr("%1 can be removed").arg(cg.size) : ""); Btn { text: qsTr("Clean now"); icon: "delete"; kind: "fill"; enabled: !wipe.running; onClicked: wipe.go(["/usr/lib/sputnik/cleanup", "clean"]) } }
                 Rowi { label: qsTr("Clean up every week"); note: qsTr("Only your own thumbnails and temporary files"); Run { id: tmr; auto: true; property bool on: false; command: ["systemctl", "--user", "is-enabled", "sputnik-cleanup.timer"]; onDone: (o, c) => on = c === 0 } Run { id: tset; onDone: tmr.go(["systemctl", "--user", "is-enabled", "sputnik-cleanup.timer"]) } Toggle { on: tmr.on; onToggled: v => tset.go(["systemctl", "--user", v ? "enable" : "disable", "--now", "sputnik-cleanup.timer"]) } } }
             Group { title: qsTr("More")
+                Rowi { label: qsTr("Game Mode"); note: qsTr("No blur, animations or banners, and full power, until you switch it off. Also in the quick settings"); Run { id: gm; auto: true; property bool on: false; command: ["sputnik-ipc", "desktop", "game", "ask"]; onDone: o => gm.on = o.trim() === "on" } Toggle { on: gm.on; onToggled: v => gm.go(["sputnik-ipc", "desktop", "game", v ? "on" : "off"]) } }
                 Rowi { label: qsTr("Freeze Behind"); note: qsTr("Pauses desktop widgets while a program fills the screen"); Toggle { on: Config.d.freezeBehind; onToggled: v => Config.d.freezeBehind = v } }
                 Rowi { label: qsTr("Older X11 programs"); note: qsTr("Automatic saves about 60 MB in Ultra Lite. Changes at the next sign-in"); Choice { options: [["auto", qsTr("Automatic")], ["on", qsTr("Always")], ["off", qsTr("Never")]]; value: Config.d.xwayland; onPicked: v => Config.d.xwayland = v } }
                 Rowi { label: qsTr("Resource Inspector"); note: qsTr("Which programs and services use the most"); Btn { text: qsTr("Open"); kind: "fill"; onClicked: Actions.app("mission", "inspector") } } }
@@ -380,6 +501,16 @@ ShellRoot {
         } }
 
         Component { id: display; PageScroll {
+            id: dp
+            property var gpu: ({})
+            property string gpuMsg: ""
+            Run { id: look; auto: true; command: ["/usr/lib/sputnik/drivers", "check"]; onDone: o => { const m = {}; for (const l of o.trim().split("\n")) { const i = l.indexOf("="); if (i > 0) m[l.slice(0, i)] = l.slice(i + 1) } dp.gpu = m } }
+            Run { id: drv; onDone: (o, c) => { const last = o.trim().split("\n").pop(); dp.gpuMsg = c === 126 || c === 127 ? qsTr("Not changed") : c === 0 ? qsTr("Done. Restart the computer to use it.") : last.replace(/^error: /, "") || qsTr("That did not work"); look.go() } }
+            Group { visible: !!dp.gpu.card; title: qsTr("Graphics card"); note: dp.gpu.card ?? ""
+                T { width: parent.width; bottomPadding: 6; size: 13; dim: true; wrapMode: Text.Wrap; maximumLineCount: 5
+                    text: dp.gpu.installed === "yes" ? qsTr("The driver from NVIDIA is installed.") : dp.gpu.fits === "yes" ? qsTr("The built-in driver works, but games run much faster with the driver from NVIDIA. It is a download of about 450 MB. The whole system is updated with it and a restore point is made first.") : qsTr("This card is too old for the NVIDIA driver that Arch has. The built-in driver stays; games will be slow.") }
+                Rowi { visible: dp.gpu.fits === "yes" || dp.gpu.installed === "yes"; label: drv.running ? qsTr("Working… this takes a few minutes") : dp.gpu.installed === "yes" ? qsTr("Go back to the built-in driver") : qsTr("Install the NVIDIA driver"); note: dp.gpuMsg || qsTr("Not tested by the makers of Sputnik on a real card yet. If the screen stays black: restart and choose “Earlier versions”.")
+                    Btn { text: dp.gpu.installed === "yes" ? qsTr("Remove") : qsTr("Install"); kind: dp.gpu.installed === "yes" ? "fill" : "accent"; enabled: !drv.running && !look.running; onClicked: { dp.gpuMsg = ""; drv.go(["pkexec", "/usr/lib/sputnik/drivers", dp.gpu.installed === "yes" ? "remove" : "install"]) } } } }
             Group { title: qsTr("Display"); note: (win.screen?.width ?? 0) + " × " + (win.screen?.height ?? 0)
                 Rowi { label: qsTr("Scaling"); note: qsTr("Makes everything larger"); Choice { options: [[0, qsTr("Auto")], [1, "100%"], [1.25, "125%"], [1.5, "150%"], [2, "200%"]]; value: Config.d.displayScale; onPicked: v => Config.d.displayScale = v } }
                 Rowi { label: qsTr("Night light"); note: qsTr("Warmer colours in the evening"); Toggle { on: Config.d.nightLight; onToggled: v => Config.d.nightLight = v } }

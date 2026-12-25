@@ -125,6 +125,11 @@ hl.layer_rule({ name = "popup-motion", match = { namespace = "^sputnik-popup$" }
 hl.layer_rule({ name = "snip-motion", match = { namespace = "^sputnik-snip$" }, no_anim = true })   -- shows a still picture of the screen: nothing may move
 hl.layer_rule({ name = "overlay-motion", match = { namespace = "^sputnik-overlay$" }, animation = "fade" })
 
+-- a maximised window has the whole screen: no gap, frame or round corner (the bar and the dock step aside by themselves)
+if opt("max_full", true) then
+    hl.workspace_rule({ workspace = "f[1]", gaps_out = 0, gaps_in = 0, border_size = 0, no_rounding = true, no_shadow = true })
+end
+
 ---------------------------------------------------------------- windows
 Sputnik = { minimized = {} }
 local tiling = opt("tiling", false)
@@ -138,6 +143,8 @@ sized("size-files",    "^([Tt]hunar)$", 0.50, 0.60)
 sized("size-terminal", "^(xfce4-terminal)$", 0.50, 0.56)
 sized("size-text",     "^(org.xfce.mousepad|[Mm]ousepad)$", 0.46, 0.60)
 sized("size-image",    "^([Rr]istretto|org.xfce.ristretto)$", 0.56, 0.66)
+-- the file chooser of other programs remembers sizes larger than the screen, and its buttons were out of reach then
+hl.window_rule({ name = "file-chooser", match = { class = "^(xdg-desktop-portal-gtk)$" }, size = { "min(960, monitor_w*0.86)", "min(620, monitor_h*0.74)" } })
 hl.window_rule({ name = "terminal-glass", match = { class = "^(xfce4-terminal)$" }, opacity = "1.0 override 1.0 override" })
 hl.window_rule({ name = "pip", match = { title = "^(Picture-in-Picture)$" }, pin = true, size = { "monitor_w*0.26", "monitor_h*0.26" }, move = { "monitor_w*0.72", "monitor_h*0.66" } })
 hl.window_rule({ name = "fix-xwayland-drags", match = { class = "^$", title = "^$", xwayland = true, float = true, fullscreen = false, pin = false }, no_focus = true })

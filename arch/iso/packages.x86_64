@@ -25,6 +25,9 @@ zram-generator
 # --- installer --------------------------------------------------------
 arch-install-scripts
 btrfs-progs
+cryptsetup
+openssl
+nftables
 dosfstools
 e2fsprogs
 gptfdisk
@@ -110,3 +113,6 @@ inter-font
 ttf-jetbrains-mono
 noto-fonts-emoji
 sputnik-desktop
+squashfs-tools
+fuse2
+attr

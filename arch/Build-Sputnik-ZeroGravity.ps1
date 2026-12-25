@@ -13,7 +13,7 @@
 #>
 param(
     [string]$Distro = 'Debian',
-    [string]$OutDir = (Join-Path $env:USERPROFILE ("Downloads\Sputnik_OS_0.8.0-" + (Get-Date -Format 'yyyyMMdd-HHmmss'))),
+    [string]$OutDir = (Join-Path $env:USERPROFILE ("Downloads\Sputnik_OS_0.9.0-" + (Get-Date -Format 'yyyyMMdd-HHmmss'))),
     [switch]$Dev,
     [switch]$CleanUp
 )

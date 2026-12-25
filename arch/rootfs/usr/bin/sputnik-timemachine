@@ -1,25 +1,59 @@
 #!/bin/bash
 # System Time Machine: Btrfs snapshots of the system subvolume (@). Home is a separate subvolume and is never touched.
-#   list | create "note" | restore ID | delete ID
+#   list | create "note" | auto "note" | restore ID | delete ID | menu | booted
+# auto: made before updates; only the newest five of those are kept. menu: writes the list the boot menu shows ("Earlier versions").
+# booted: after a start through that list (hook sputnik-restore in the initramfs does the swap), tidies up.
 dev=$(findmnt -no SOURCE / | sed 's/\[.*//'); fs=$(findmnt -no FSTYPE /)
-sub=$(findmnt -no FSROOT /)
-supported() { [ "$fs" = btrfs ] && [ "$sub" = /@ ] && [ -d /.snapshots ]; }
+sub=$(findmnt -no FSROOT /); S=/.snapshots
+supported() { [ "$fs" = btrfs ] && [ "$sub" = /@ ] && [ -d $S ]; }
 supported || { echo "This system does not support snapshots." >&2; exit 3; }
 [ "$1" = list ] || [ "$(id -u)" -eq 0 ] || { echo "Needs administrator rights." >&2; exit 1; }
-idok() { [[ $1 =~ ^[0-9]{8}-[0-9]{6}$ ]] && [ -d "/.snapshots/$1" ]; }
+idok() { [[ $1 =~ ^[0-9]{8}-[0-9]{6}(-[0-9])?$ ]] && [ -d "$S/$1" ]; }
+ids() { local d; for d in $S/????????-?????? $S/????????-??????-[0-9]; do [ -d "$d/system" ] && echo "${d##*/}"; done | sort -r; }
+split() { mountpoint -q /boot; }                       # encrypted disk: the kernel is on a partition of its own, outside the snapshots
+hooked() { lsinitcpio -l /boot/initramfs-linux.img 2>/dev/null | grep -q 'hooks/sputnik-restore$'; }
+# with /boot apart, a snapshot needs a copy of the kernel that belongs to it
+keepboot() { local b=/boot/snap/$1
+    split || { hooked && : > "$S/$1/bootable"; return 0; }
+    hooked || return 0
+    [ "$(df -Pk /boot | awk 'NR==2{print $4}')" -gt $(( $(du -k /boot/vmlinuz-linux /boot/initramfs-linux.img | awk '{t+=$1} END{print t}') + 250000 )) ] || return 0
+    mkdir -p "$b" && cp /boot/vmlinuz-linux /boot/initramfs-linux.img "$b/" && : > "$S/$1/bootable" || rm -rf "${b:?}"; }
+useboot() { split && [ -s "/boot/snap/$1/vmlinuz-linux" ] && [ -s "/boot/snap/$1/initramfs-linux.img" ] || return 0     # after going back: its kernel is the kernel again
+    cp "/boot/snap/$1/vmlinuz-linux" /boot/vmlinuz-linux.new && cp "/boot/snap/$1/initramfs-linux.img" /boot/initramfs-linux.new && mv /boot/vmlinuz-linux.new /boot/vmlinuz-linux && mv /boot/initramfs-linux.new /boot/initramfs-linux.img; }
+make() { local id; id=$(date +%Y%m%d-%H%M%S); mkdir "$S/$id" || return 1
+    printf '%s\n' "$1" | tr -d '\t\n' | cut -c1-80 > "$S/$id/note"
+    btrfs -q subvolume snapshot -r / "$S/$id/system" || { rm -rf "$S/${id:?}"; return 1; }
+    [ -z "${2:-}" ] || : > "$S/$id/auto"; keepboot "$id"; }
+drop() { btrfs -q subvolume delete "$S/$1/system" && rm -f "$S/$1/note" "$S/$1/auto" "$S/$1/bootable" && rmdir "$S/$1" && rm -rf "/boot/snap/${1:?}"; }
+menu() { [ -d /boot/grub ] || return 0
+    local i n u bu a k; u=$(findmnt -no UUID /); split && bu=$(findmnt -no UUID /boot)
+    a=$( . /etc/default/grub 2>/dev/null; echo "$GRUB_CMDLINE_LINUX $GRUB_CMDLINE_LINUX_DEFAULT")
+    for i in $(ids); do [ -e "$S/$i/bootable" ] || continue
+        if split; then k=/snap/$i; [ -s "/boot$k/vmlinuz-linux" ] || continue; else k=/@snapshots/$i/system/boot; fi
+        n=$(tr -dc 'A-Za-z0-9 .,:()_-' < "$S/$i/note" | cut -c1-60)
+        printf 'menuentry "%s   %s" --class sputnik {\n    load_video\n    set gfxpayload=keep\n    insmod part_gpt\n    insmod %s\n    search --no-floppy --fs-uuid --set=root %s\n    linux %s/vmlinuz-linux root=%s rw rootflags=subvol=@ %s sputnik.restore=%s\n    initrd %s/initramfs-linux.img\n}\n' \
+            "${i:6:2}.${i:4:2}.${i:0:4} ${i:9:2}:${i:11:2}" "$n" "$(split && echo ext2 || echo btrfs)" "${bu:-$u}" "$k" "$(split && echo "$dev" || echo "UUID=$u")" "$a" "$i" "$k"
+    done > /boot/grub/sputnik-earlier.new
+    [ -s /boot/grub/sputnik-earlier.new ] || printf 'menuentry "There is no restore point yet" { true }\n' > /boot/grub/sputnik-earlier.new
+    mv /boot/grub/sputnik-earlier.new /boot/grub/sputnik-earlier.cfg; }
 case $1 in
-    list) for d in /.snapshots/????????-??????; do [ -d "$d" ] || continue; i=${d##*/}; printf '%s\t%s\t%s\n' "$i" "${i:0:4}-${i:4:2}-${i:6:2} ${i:9:2}:${i:11:2}" "$(cat "$d/note" 2>/dev/null)"; done | sort -r ;;
-    create)
-        id=$(date +%Y%m%d-%H%M%S); mkdir "/.snapshots/$id" || exit 1
-        printf '%s\n' "${2:-Manual}" | tr -d '\t\n' | cut -c1-80 > "/.snapshots/$id/note"
-        btrfs -q subvolume snapshot -r / "/.snapshots/$id/system" && echo "Snapshot saved" || { rm -rf "/.snapshots/${id:?}"; exit 1; } ;;
-    delete) idok "$2" || exit 2; btrfs -q subvolume delete "/.snapshots/$2/system" && rm -f "/.snapshots/$2/note" && rmdir "/.snapshots/$2" && echo "Snapshot deleted" ;;
+    list) for i in $(ids); do printf '%s\t%s\t%s\n' "$i" "${i:0:4}-${i:4:2}-${i:6:2} ${i:9:2}:${i:11:2}" "$(cat "$S/$i/note" 2>/dev/null)"; done ;;
+    create) make "${2:-Manual}" && echo "Snapshot saved" || exit 1; menu ;;
+    auto) make "${2:-Before updates}" auto && echo "Snapshot saved" || exit 1
+        for i in $(ids | while read -r i; do [ -e "$S/$i/auto" ] && echo "$i"; done | tail -n +6); do drop "$i"; done; menu ;;
+    delete) idok "$2" || exit 2; drop "$2" && echo "Snapshot deleted"; menu ;;
+    menu) menu ;;
+    booted) id=$(sed -n 's/.*sputnik\.restore=\([0-9]\{8\}-[0-9-]*\).*/\1/p' /proc/cmdline)
+        if [ -n "$id" ] && [ -e /run/sputnik-restored ]; then useboot "$id"; logger -t sputnik "went back to $id from the boot menu"; fi
+        # restore points from before 0.9 cannot be started from the boot menu: one that can is made once, so the list is never empty
+        if hooked && ! ls $S/*/bootable >/dev/null 2>&1; then make "Sputnik $(sed -n 's/^VERSION_ID=//p' /usr/share/sputnik/os-release | tr -d '"')" auto; fi
+        menu ;;
     restore) idok "$2" || exit 2
         top=$(mktemp -d /run/tm.XXXX); mount -o subvolid=5 "$dev" "$top" || exit 1
         id=$(date +%Y%m%d-%H%M%S)
         # keep what we are leaving as a snapshot of its own, then put the old system in its place
-        mkdir "$top/@snapshots/$id" && echo "Before restoring $2" > "$top/@snapshots/$id/note"
+        mkdir "$top/@snapshots/$id" && echo "Before restoring $2" > "$top/@snapshots/$id/note" && keepboot "$id"
         mv "$top/@" "$top/@snapshots/$id/system" && btrfs -q subvolume snapshot "$top/@snapshots/$2/system" "$top/@" || { [ -d "$top/@" ] || mv "$top/@snapshots/$id/system" "$top/@"; umount "$top"; echo "Could not restore; nothing changed." >&2; exit 1; }
-        umount "$top"; rmdir "$top"; echo "Restored. Restarting…"; systemctl reboot ;;
+        useboot "$2"; umount "$top"; rmdir "$top"; echo "Restored. Restarting…"; systemctl reboot ;;
     *) sed -n '2,3p' "$0"; exit 2 ;;
 esac

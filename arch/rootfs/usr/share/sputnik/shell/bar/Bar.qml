@@ -10,6 +10,37 @@ PanelWindow {
     id: bar
     anchors { top: true; left: true; right: true }
     implicitHeight: Config.d.barHeight
+    // behind a maximised window only a thin line at the edge is left; the pointer resting there brings the bar back
+    readonly property bool filled: Hypr.filled(screen.name)
+    property bool called: false
+    readonly property bool away: filled && !called && Panels.open === "" && !Panels.context
+    exclusiveZone: filled ? 0 : Config.d.barHeight
+    margins.top: away ? 2 - Config.d.barHeight : 0
+    Behavior on margins.top { NumberAnimation { duration: Motion.widget; easing.type: Easing.OutCubic } }
+    onFilledChanged: called = false
+    HoverHandler { id: touch; onHoveredChanged: { rest.stop(); gone.stop(); if (hovered) rest.start(); else gone.start() } }
+    Timer { id: rest; interval: 160; onTriggered: bar.called = bar.filled }
+    Timer { id: gone; interval: 450; onTriggered: bar.called = false }
+    LazyLoader {
+        active: bar.away && Hypr.filledPlain(bar.screen.name) !== null
+        PanelWindow {
+            readonly property var win: Hypr.filledPlain(bar.screen.name)
+            screen: bar.screen
+            anchors { top: true; right: !Lang.rtl; left: Lang.rtl }
+            margins { top: 5; right: 8; left: 8 }
+            implicitWidth: 90; implicitHeight: 28
+            exclusionMode: ExclusionMode.Ignore
+            color: "transparent"
+            WlrLayershell.layer: WlrLayer.Top
+            WlrLayershell.namespace: "sputnik-bar"
+            HoverHandler { id: over }
+            Rectangle { anchors.fill: parent; radius: 14; color: Theme.alpha(Theme.elevated, over.hovered ? 0.95 : 0.5); border.width: 1; border.color: Theme.alpha(Theme.line, 0.3)
+                Row { anchors.centerIn: parent; spacing: 3; LayoutMirroring.enabled: Lang.rtl
+                    Btn { size: 24; iconSize: 14; icon: "remove"; round: true; onClicked: Hypr.minimize(win) }
+                    Btn { size: 24; iconSize: 12; icon: "filter_none"; round: true; onClicked: Hypr.maximize(win) }
+                    Btn { size: 24; iconSize: 14; icon: "close"; round: true; kind: "danger"; onClicked: Hypr.close(win) } } }
+        }
+    }
     color: "transparent"
     // above the launchpad, like the rest of the time above the windows
     WlrLayershell.layer: Panels.open === "launchpad" ? WlrLayer.Overlay : WlrLayer.Top
@@ -17,7 +48,7 @@ PanelWindow {
     Component.onCompleted: { Grab.add(bar); if (Config.d.barStats) Sys.users++ }
     Component.onDestruction: Grab.remove(bar)
     Rectangle {
-        anchors.fill: parent
+        anchors.fill: parent; visible: !bar.away || bar.margins.top > 3 - Config.d.barHeight
         color: Theme.alpha(Theme.background, Theme.solid ? 0.94 : Math.max(0.12, Math.min(1, 0.52 * Config.d.opBar)))
         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.alpha(Theme.line, 0.16) }
     }

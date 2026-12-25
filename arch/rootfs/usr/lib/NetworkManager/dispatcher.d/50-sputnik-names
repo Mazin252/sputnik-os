@@ -1,0 +1,6 @@
+#!/bin/bash
+# After a network came up, or a hotel login page was passed: can the encrypted name service be reached? If not, this network's own
+# name service is used until the next network, otherwise nothing would open. "Always" in Privacy switches this step off.
+case ${2:-} in up|connectivity-change) ;; *) exit 0 ;; esac
+[ "${1:-}" = lo ] && exit 0
+exec /usr/lib/sputnik/privacy probe

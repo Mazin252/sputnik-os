@@ -1,8 +1,8 @@
 #!/bin/bash
 # sputnik-app <name> [page]: opens a Sputnik application (one window each; a second call brings it to the front)
 n=${1:-settings}; page=${2:-}
-case $n in settings|mission|downloads|software|welcome|installer|constellations|reality) ;; *) echo "unknown app: $n" >&2; exit 2;; esac
-run=$XDG_RUNTIME_DIR/sputnik-app-$n.pid
+case $n in settings|mission|downloads|software|welcome|installer|constellations|reality) ;; run) [ -f "$page" ] || exit 2; export SPUTNIK_FILE; SPUTNIK_FILE=$(realpath -s "$page"); page= ;; *) echo "unknown app: $n" >&2; exit 2;; esac
+run=$XDG_RUNTIME_DIR/sputnik-app-$n.pid; [ "$n" = run ] && run=$XDG_RUNTIME_DIR/sputnik-app-run-$$.pid && trap '' HUP      # one window for each file
 if [ -s "$run" ] && kill -0 "$(cat "$run")" 2>/dev/null && grep -qz "app-$n.qml\|sputnik-app" "/proc/$(cat "$run")/cmdline" 2>/dev/null; then
     # already open, or still starting: wait for it instead of opening a second copy
     for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do

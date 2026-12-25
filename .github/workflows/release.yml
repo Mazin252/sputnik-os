@@ -1,5 +1,7 @@
 # Builds the ISO and the update package from this source and publishes them as a release.
 #   tag v1.2.3-rc1   a test release ("pre-release"): installed systems do not see it
+#   between the two  the UPDATE file of the test release is signed on the maintainer's computer, the key is never on GitHub:
+#                      arch/build/sign-update.sh UPDATE KEY.pem, then commit UPDATE.sig as arch/docs/releases/v1.2.3.sig
 #   tag v1.2.3       the final one: takes over the files of the newest v1.2.3-rcN byte for byte, so what was tested is what people get
 name: Release
 on:
@@ -53,6 +55,12 @@ jobs:
         run: |
           rc=$(gh release list --limit 50 --json tagName,isDraft -q '.[] | select(.isDraft | not) | .tagName' | grep -E "^${TAG//./\\.}-rc[0-9]+$" | sort -V | tail -1); [ -n "$rc" ] || { echo "no test release for $TAG"; exit 1; }
           echo "from $rc"; gh release download "$rc" -D files; cd files; sha256sum -c SHA256SUMS
+      - name: The update is signed and belongs to these files
+        run: |
+          cp "arch/docs/releases/$TAG.sig" files/UPDATE.sig || { echo "the signature is missing: sign UPDATE of the test release first (arch/build/sign-update.sh)"; exit 1; }
+          cd files
+          base64 -d < UPDATE.sig > /tmp/sig; openssl pkeyutl -verify -pubin -inkey ../arch/rootfs/usr/share/sputnik/update-key.pem -rawin -in UPDATE -sigfile /tmp/sig
+          f=$(sed -n 's/^file=//p' UPDATE); [ "$(sha256sum < "$f" | cut -c1-64)" = "$(sed -n 's/^sha256=//p' UPDATE)" ]; [ "v$(sed -n 's/^version=//p' UPDATE)" = "$TAG" ]
       - name: Publish
         run: gh release create "$TAG" files/* --latest --title "Sputnik OS ${TAG#v}" --notes-file "arch/docs/releases/$TAG.md"
       - name: Remove the test releases of this version

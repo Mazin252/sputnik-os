@@ -1,4 +1,33 @@
 # Changelog
+## 0.9.0 — 2026-12-25
+Privacy and safety
+- Installer: the disk can be encrypted (LUKS2, new installations only) with a password and a recovery key that is shown once.
+- Firewall (nftables) on from the start: nothing from outside gets in, one switch opens the door for LocalSend.
+- Website lookups go encrypted through Quad9; networks that block this fall back to their own service, or never ("Always").
+- Wi-Fi: another random address for each network.
+- Control Center → Privacy: everything that goes online with a switch, what Flathub apps may use, traces on this computer.
+- Updates of Sputnik are signed (Ed25519, the key is not on GitHub). A missing, wrong or foreign signature is refused.
+- Boot menu → "Earlier versions": goes back to a restore point even when the desktop no longer starts. Home is not touched, and the
+  state before going back is kept as a restore point too.
+- Control Center → Report a problem: details without private data, shown first, never sent by itself.
+
+Apps
+- App Store: search in all of Flathub with a mark for apps from their own makers; a page for each app with pictures, size, licence and
+  permissions; own list 51 → 102 apps; one button updates the system, Sputnik and Flathub apps together.
+- Double click on .exe and .msi: Bottles, with a warning for files from the internet. AppImage: added to the apps and the dock.
+
+Desktop
+- A maximised window fills the whole screen; the bar and the dock wait at the edges. Programs without buttons of their own get them.
+- Icons on the desktop: apps (dragged out of the launcher), files and folders; drag, rename, trash.
+- Profile picture: 12 built in, or an own photo with cropping; on the login screen, the lock screen and in the Control Center.
+- One page "Customise". Game Mode: no blur, animations or banners, full power.
+- NVIDIA: the driver is offered when such a card is found. NOT TESTED on a real card.
+
+Fixed
+- Choosing a picture or folder (wallpaper, photo, Constellations…) never gave an answer: the helper left before the portal replied.
+  After Cancel the button was dead for ten minutes. Rewritten in C (`native/pick-file.c`).
+- The file chooser could open larger than the screen, with its buttons out of reach.
+- The dock did not come back when the pointer touched the last pixels of the screen edge.
 ## 0.8.0 — 2026-12-23
 Sound
 - Microphone: the sound system runs with real-time priority again (`rtkit` was missing, which caused crackling), and a noise filter

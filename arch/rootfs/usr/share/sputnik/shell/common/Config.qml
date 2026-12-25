@@ -64,6 +64,7 @@ Singleton {
             property string xwayland: "auto"      // auto = off in Ultra Lite and Safe Graphics
             property bool tiling: false
             property bool edgeSnap: true          // windows dragged to an edge of the screen fill that part
+            property bool maxFull: true           // a maximised window gets the whole screen; bar and dock wait at the edges
             property bool rememberWindows: true   // programs open where and as large as they were closed
             property var keys: ({})               // changed shortcuts: { id: "SUPER + X" }, "" = off (hypr/keys.lua has the list)
             // clipboard history (lib/sputnik/clip)
@@ -79,6 +80,7 @@ Singleton {
             property bool storeDock: true         // programs from the App Store go onto the dock
             property bool updateCheck: true
             property string updateSeen: ""        // version the user was told about
+            property bool nvidiaAsked: false      // the offer for an NVIDIA card is made once
             property real updateAsked: 0
             // bar
             property bool barWorkspaces: true
@@ -112,6 +114,11 @@ Singleton {
             property var shortcuts: []            // [{name, command}]
             property var bookmarks: []            // [{name, path}]
             // desktop
+            property bool deskShow: true          // icons on the desktop: programs, and the files of the Desktop folder
+            property bool deskFiles: true
+            property int deskSize: 52
+            property var deskApps: []             // desktop ids
+            property var deskPlaces: ({})         // { "app:firefox": [column, row], "file:notes.txt": [...] }; the others find a free place
             property bool showWidgets: true
             property bool branding: true
             property real widgetOpacity: 1.0

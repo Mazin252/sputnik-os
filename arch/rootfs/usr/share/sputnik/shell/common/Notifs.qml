@@ -21,7 +21,7 @@ Singleton {
             const e = { key: Date.now() + ":" + n.id, id: n.id, app: n.appName || qsTr("System"), icon: n.appIcon || n.desktopEntry, image: n.image, title: n.summary, body: n.body, time: new Date(), urgent: n.urgency === NotificationUrgency.Critical, actions: n.actions, notif: n, read: false }
             root.history = [e, ...root.history.filter(x => x.id !== n.id)].slice(0, 60)
             if (!Config.d.notifyApps.includes(e.app)) Config.d.notifyApps = [...Config.d.notifyApps, e.app].slice(-40)
-            const quiet = Config.d.dnd || Config.d.mutedApps.includes(e.app) || (Config.d.quietFullscreen && Hypr.fullscreen)
+            const quiet = Config.d.dnd || Perf.game || Config.d.mutedApps.includes(e.app) || (Config.d.quietFullscreen && Hypr.fullscreen)
             if (!quiet || e.urgent) {
                 root.toasts = [e, ...root.toasts.filter(x => x.id !== n.id)].slice(0, 4)
                 if (!Config.d.silentApps.includes(e.app) && !(n.hints ?? {})["suppress-sound"]) root.ring()

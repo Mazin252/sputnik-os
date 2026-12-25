@@ -1,8 +1,8 @@
 What is new in this version. The lines that start with "- " are shown in the App Store before updating.
-- Microphone: no more crackling, and fan, keyboard and room noise is taken out of your voice
-- App Store: 51 apps such as Steam, Roblox, Discord and Spotify with one click, placed on the dock
-- Snipping tool: Super + Shift + S or Print for a rectangle, a window, the whole screen or a free shape
-- Recordings now contain the sound of the game or program, and your microphone if you want
-- Terminal: Ctrl + V pastes and Ctrl + C copies the selected text
-- 12 new themes, each with its own wallpaper
-- Updates of Sputnik come from GitHub with one click
+- Privacy: firewall, encrypted website lookups, a random Wi-Fi address, one page with a switch for everything that goes online
+- App Store: search all of Flathub, see pictures, size and permissions of every app, one button updates everything
+- Windows programs (.exe) open through Bottles, AppImage files become normal apps with a double click
+- Your own profile photo, icons on the desktop, one page to customise everything
+- A maximised window fills the whole screen; Game Mode for full power
+- If an update breaks something: "Earlier versions" in the start menu takes you back, your files stay
+- Updates carry a signature from now on and are refused without it

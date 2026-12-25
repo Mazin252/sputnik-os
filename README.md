@@ -10,7 +10,9 @@
 
 ## Features
 
-- App Store with 51 apps, installed with one click
+- App Store with a hand-picked start page and all of Flathub; Windows programs through Bottles, AppImage files with a double click
+- Privacy: disk encryption, firewall, encrypted website lookups, one page with everything that goes online
+- One button for every update, signed Sputnik updates, and earlier versions in the start menu
 - Snipping tool and screen recording with sound
 - Microphone with noise removal
 - 24 themes, 5 icon styles, light and dark modes, and full control of glass, blur and colors
@@ -20,6 +22,7 @@
 - About 0.8 GB of memory used when idle (measured in a virtual machine)
 - Reduced effects for computers without 3D graphics
 - Restore points with Time Machine
+- Your own profile photo, icons on the desktop and a Game Mode
 - No AI features
 
 ## Screenshots

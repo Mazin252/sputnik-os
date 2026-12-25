@@ -4,9 +4,17 @@
 export LC_ALL=C PATH=/usr/bin
 ok() { [[ $1 =~ ^[a-zA-Z0-9@._+][a-zA-Z0-9@._+-]*$ ]]; }
 keyring() { [ -s /etc/pacman.d/gnupg/pubring.gpg ] || [ -s /etc/pacman.d/gnupg/pubring.kbx ] || { echo "Preparing package signatures…"; pacman-key --init && pacman-key --populate archlinux; }; }
+# a power cut in the middle of an update leaves the lock of the package manager behind; nobody holds it then
+[ -e /var/lib/pacman/db.lck ] && ! pgrep -x 'pacman|makepkg' >/dev/null && rm -f /var/lib/pacman/db.lck
 case $1 in
     refresh) keyring >/dev/null 2>&1; exec pacman -Sy --noconfirm --noprogressbar --color never ;;
     update) keyring; exec pacman -Syu --noconfirm --noprogressbar --color never ;;
+    # everything SYSTEM SPUTNIK (1 or 0 each): one restore point, then the Arch packages, then Sputnik itself
+    everything) keyring; rc=0
+        if [ ! -d /run/archiso ]; then echo "Making a restore point"; sputnik-timemachine auto "Before updates" || echo "(no restore point could be made on this disk)"; fi
+        if [ "${2:-0}" = 1 ]; then pacman -Syu --noconfirm --noprogressbar --color never || rc=1; fi
+        if [ $rc = 0 ] && [ "${3:-0}" = 1 ]; then /usr/lib/sputnik/self-update apply no-restore-point || rc=1; fi
+        exit $rc ;;
     install) [ $# -ge 2 ] && [ $# -le 6 ] || exit 2; for p in "${@:2}"; do ok "$p" || exit 2; done; keyring
         # Arch does not support partial upgrades: when updates are pending, installing means updating too.
         pacman -Sy --noprogressbar --color never || exit 1

@@ -1,6 +1,7 @@
 pragma Singleton
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.UPower
 import QtQuick
 
 // Performance profile: full | balanced | ultra | safe.
@@ -18,7 +19,13 @@ Singleton {
     property string recommended: software ? "ultra" : "balanced"
     property string why: ""
     readonly property string wanted: Config.d.profile === "lite" ? "ultra" : Config.d.profile
-    readonly property string profile: safeBoot ? "safe" : wanted === "auto" ? recommended : software && (wanted === "full" || wanted === "balanced") ? "ultra" : wanted
+    // Game Mode: until it is switched off or the session ends. No blur, no animations, no banners, full power.
+    property bool game: false
+    property int powerBefore: -1
+    onGameChanged: { if (game) { powerBefore = Net.powerProfile; if (Net.hasPerformance) Net.setPower(PowerProfile.Performance) } else if (powerBefore >= 0) { Net.setPower(powerBefore); powerBefore = -1 } }
+    readonly property string profile: game && !safeBoot ? "ultra" : base
+    readonly property bool basePlain: base === "ultra" || base === "safe"
+    readonly property string base: safeBoot ? "safe" : wanted === "auto" ? recommended : software && (wanted === "full" || wanted === "balanced") ? "ultra" : wanted
     readonly property var names: ({ full: qsTr("Full Glass"), balanced: qsTr("Balanced"), ultra: qsTr("Ultra Lite"), safe: qsTr("Safe Graphics") })
     readonly property bool plain: profile === "ultra" || profile === "safe"       // no blur, little motion
     readonly property bool limited: software
@@ -26,7 +33,7 @@ Singleton {
 
     // Freeze Behind: the desktop shell stops its own clocks and meters while nobody can see them.
     property bool desktopShell: false                  // set by shell.qml; application windows never freeze themselves
-    readonly property bool frozen: desktopShell && Config.d.freezeBehind && (Hypr.fullscreen || LockState.locked)
+    readonly property bool frozen: desktopShell && Config.d.freezeBehind && (Hypr.fullscreen || game || LockState.locked)
 
     Process {
         running: true

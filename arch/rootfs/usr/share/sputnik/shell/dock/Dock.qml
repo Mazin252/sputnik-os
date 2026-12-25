@@ -15,23 +15,30 @@ PanelWindow {
     readonly property int thick: icon + 24
     readonly property int gap: 12
     readonly property int head: 54
-    readonly property bool hiddenNow: Config.d.dockAutohide && !hover.hovered && !Panels.context && !peek.running && !preview.shown
+    readonly property bool filled: Hypr.filled(screen.name)          // a maximised window: same as "hide automatically"
+    property bool called: false
+    readonly property bool hiddenNow: (Config.d.dockAutohide || filled) && !(filled ? called : hover.hovered) && !Panels.context && !peek.running && !preview.shown
     anchors { bottom: !vertical; left: vertical && leftEdge; right: vertical && !leftEdge }
     implicitWidth: vertical ? thick + gap + head : Math.min(screen.width, row.width + 120)
     implicitHeight: vertical ? Math.min(screen.height - 60, row.height + 120) : thick + gap + head
-    exclusiveZone: Config.d.dockAutohide ? 0 : thick + gap
+    exclusiveZone: Config.d.dockAutohide || filled ? 0 : thick + gap
     color: "transparent"
     // above the launchpad, like the rest of the time above the windows
     WlrLayershell.layer: Panels.open === "launchpad" ? WlrLayer.Overlay : WlrLayer.Top
     WlrLayershell.namespace: "sputnik-dock"
     Component.onCompleted: Grab.add(win)
     Component.onDestruction: Grab.remove(win)
-    mask: Region { item: win.hiddenNow ? edge : body }
+    mask: Region { item: win.hiddenNow ? edge : Config.d.dockAutohide || win.filled ? reach : body }
     Timer { id: peek; interval: 900; running: true }
 
     Item { id: edge; width: win.vertical ? 4 : parent.width; height: win.vertical ? parent.height : 4
         x: win.vertical && !win.leftEdge ? parent.width - 4 : 0; y: win.vertical ? 0 : parent.height - 4 }
-    HoverHandler { id: hover }
+    // a dock that came back must not leave again because the pointer rests in the gap between it and the edge of the screen
+    Item { id: reach; width: win.vertical ? win.thick + win.gap : body.width; height: win.vertical ? body.height : win.thick + win.gap
+        x: win.vertical ? (win.leftEdge ? 0 : win.width - width) : body.x; y: win.vertical ? body.y : win.height - height }
+    HoverHandler { id: hover; onHoveredChanged: { rest.stop(); gone.stop(); if (hovered) rest.start(); else gone.start() } }
+    Timer { id: rest; interval: 160; onTriggered: win.called = true }
+    Timer { id: gone; interval: 350; onTriggered: win.called = false }
 
     // windows grouped per application
     property var pinned: Config.d.dockApps

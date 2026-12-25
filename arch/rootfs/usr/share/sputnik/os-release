@@ -1,7 +1,7 @@
 NAME="Sputnik OS"
-PRETTY_NAME="Sputnik OS Zero Gravity 0.8.0"
+PRETTY_NAME="Sputnik OS Zero Gravity 0.9.0"
 ID=sputnik
-VERSION_ID=0.8.0
+VERSION_ID=0.9.0
 ID_LIKE=arch
 BUILD_ID=rolling
 ANSI_COLOR="38;2;229;56;79"

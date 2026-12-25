@@ -1,0 +1,63 @@
+#!/bin/bash
+# The switches of Control Center > Privacy that belong to the system.
+#   privacy status                       key=value, needs no rights
+#   privacy set firewall on|off          (as root, through polkit)
+#   privacy set nearby on|off            LocalSend may be found by phones and computers in the same network
+#   privacy set address network|always|real      Wi-Fi address: another one per network, another one each time, the real one
+#   privacy set names auto|always|network        encrypted name lookups: when possible, always, never
+#   privacy set portal on|off            asks ping.archlinux.org whether a login page (hotel, school) is in the way
+#   privacy probe                        (NetworkManager) see dispatcher.d/50-sputnik-names
+# Files are removed by their full names only, never through a variable.
+set -u; export LC_ALL=C PATH=/usr/bin
+near=/etc/sputnik/firewall.d/nearby.nft
+addr=/etc/NetworkManager/conf.d/30-sputnik-address.conf
+port=/etc/NetworkManager/conf.d/20-connectivity.conf
+name=/etc/systemd/resolved.conf.d/30-sputnik.conf
+temp=/run/systemd/resolved.conf.d/40-sputnik-network.conf
+names() { if [ -f $name ]; then grep -q '^# always' $name && echo always || echo network; else echo auto; fi; }
+address() { [ -f $addr ] || { echo network; return; }; grep -q '=random$' $addr && echo always || echo real; }
+own() { printf '[Resolve]\nDNS=\nDomains=\nDNSOverTLS=no\nLLMNR=no\nMulticastDNS=no\n'; }
+again() { systemctl reload-or-restart systemd-resolved.service; }
+encrypted() { [ -e $temp ] || return 0; rm -f /run/systemd/resolved.conf.d/40-sputnik-network.conf; again; }
+fire() { ! systemctl is-active -q sputnik-firewall.service || systemctl reload sputnik-firewall.service; }
+probe() {
+    [ "$(names)" = auto ] || { encrypted; return 0; }
+    exec 9> /run/sputnik-names.lock; flock 9
+    local i good=0
+    for i in 9.9.9.9 149.112.112.112; do timeout 3 bash -c "exec 3<>/dev/tcp/$i/853" 2>/dev/null && { good=1; break; }; done
+    if [ $good = 1 ]; then encrypted
+    elif [ ! -e $temp ]; then mkdir -p /run/systemd/resolved.conf.d; own > $temp; again; fi
+    return 0
+}
+case ${1:-status} in
+status)
+    systemctl is-active -q sputnik-firewall.service && echo firewall=on || echo firewall=off
+    [ -e $near ] && echo nearby=on || echo nearby=off
+    echo "address=$(address)"; echo "names=$(names)"
+    if [ "$(names)" = network ]; then echo namesnow=network
+    elif [ -e $temp ]; then echo namesnow=blocked
+    else systemctl is-active -q systemd-resolved.service && echo namesnow=encrypted || echo namesnow=network; fi
+    [ -f $port ] && echo portal=off || echo portal=on
+    [ "$(systemctl is-enabled systemd-timesyncd.service 2>/dev/null)" = enabled ] && echo clock=on || echo clock=off
+    lsblk -nso TYPE "$(findmnt -no SOURCE / | sed 's/\[.*//')" 2>/dev/null | grep -q crypt && echo disk=on || echo disk=off
+    [ -d /run/archiso ] && echo live=yes || echo live=no ;;
+probe) [ "$(id -u)" -eq 0 ] || exit 1; probe ;;
+set) [ "$(id -u)" -eq 0 ] || exit 1
+    case ${2:-}=${3:-} in
+    firewall=on) systemctl enable -q --now sputnik-firewall.service ;;
+    firewall=off) systemctl disable -q --now sputnik-firewall.service ;;
+    nearby=on) mkdir -p /etc/sputnik/firewall.d; printf 'add element inet sputnik open_tcp { 53317 }\nadd element inet sputnik open_udp { 53317 }\n' > $near; fire ;;
+    nearby=off) rm -f /etc/sputnik/firewall.d/nearby.nft; fire ;;
+    address=network) rm -f /etc/NetworkManager/conf.d/30-sputnik-address.conf; nmcli general reload conf ;;
+    address=always) mkdir -p /etc/NetworkManager/conf.d; printf '[device]\nwifi.scan-rand-mac-address=yes\n\n[connection]\nwifi.cloned-mac-address=random\n' > $addr; nmcli general reload conf ;;
+    address=real) mkdir -p /etc/NetworkManager/conf.d; printf '[device]\nwifi.scan-rand-mac-address=no\n\n[connection]\nwifi.cloned-mac-address=permanent\n' > $addr; nmcli general reload conf ;;
+    names=auto) rm -f /etc/systemd/resolved.conf.d/30-sputnik.conf; probe; again ;;
+    names=always) mkdir -p /etc/systemd/resolved.conf.d; { echo '# always: no way around when a network blocks it'; cat /usr/lib/systemd/resolved.conf.d/30-sputnik.conf; } > $name; encrypted; again ;;
+    names=network) mkdir -p /etc/systemd/resolved.conf.d; { echo '# the name service of the network'; own; } > $name; encrypted; again ;;
+    portal=on) rm -f /etc/NetworkManager/conf.d/20-connectivity.conf; nmcli general reload conf ;;
+    portal=off) mkdir -p /etc/NetworkManager/conf.d; printf '# switched off in Privacy\n[connectivity]\nenabled=false\n' > $port; nmcli general reload conf ;;
+    clock=on) systemctl enable -q --now systemd-timesyncd.service ;;
+    clock=off) systemctl disable -q --now systemd-timesyncd.service ;;
+    *) exit 2 ;; esac ;;
+*) exit 2 ;;
+esac

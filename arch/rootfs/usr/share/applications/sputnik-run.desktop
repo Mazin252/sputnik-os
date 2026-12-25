@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Open a program
+Name[ar]=فتح برنامج
+Exec=sputnik-app run %f
+Icon=sputnik-store
+NoDisplay=true
+MimeType=application/vnd.appimage;application/x-iso9660-appimage;application/x-ms-dos-executable;application/vnd.microsoft.portable-executable;application/x-msdownload;application/x-msi;application/x-dosexec;
+StartupWMClass=org.sputnik.run

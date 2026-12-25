@@ -1,0 +1,18 @@
+#!/bin/bash
+# The profile picture, run as the user.  face set FILE [X Y SIZE]  (the square to keep, in the picture's own pixels) | face clear
+# Kept as ~/.face, with a copy for the login screen. It never leaves this computer.
+set -u; export LC_ALL=C PATH=/usr/bin
+u=$(id -un); out=/var/lib/sputnik/faces/$u.png
+case ${1:-} in
+prepare) [ -f "${2:-}" ] || exit 2          # an upright copy of at most 1600 pixels for the cropping page; prints its place
+    d=$XDG_RUNTIME_DIR/sputnik-face; mkdir -p "$d"; find "$d" -maxdepth 1 -name 'new-*.png' -delete; n=$d/new-$(date +%s%N).png
+    timeout 30 ffmpeg -v error -nostdin -y -i "$2" -frames:v 1 -map_metadata -1 -vf "scale='min(1600,iw)':'min(1600,ih)':force_original_aspect_ratio=decrease" -f image2 -c:v png "$n" || { echo "This picture cannot be read" >&2; exit 1; }
+    echo "$n" ;;
+set) [ -f "${2:-}" ] || exit 2
+    if [[ ${3:-}${4:-}${5:-} =~ ^[0-9]+$ ]]; then crop="crop=$5:$5:$3:$4"; else crop="crop='min(iw,ih)':'min(iw,ih)'"; fi
+    # -map_metadata -1: a photo from a phone can carry the place where it was taken
+    timeout 30 ffmpeg -v error -nostdin -y -i "$2" -frames:v 1 -map_metadata -1 -vf "$crop,scale=512:512:flags=lanczos" -f image2 -c:v png "$HOME/.face.new" || { echo "This picture cannot be read" >&2; exit 1; }
+    mv "$HOME/.face.new" "$HOME/.face"; install -m644 "$HOME/.face" "$out" 2>/dev/null || true ;;
+clear) rm -f "$HOME/.face" "/var/lib/sputnik/faces/${u:?}.png" ;;
+*) exit 2 ;;
+esac

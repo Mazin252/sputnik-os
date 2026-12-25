@@ -1,0 +1,5 @@
+#!/bin/bash
+# Opens a file the way a double click should: AppImage and Windows programs through their helpers, everything else as usual
+set -u; f=${1:-}; [ -e "$f" ] || exit 1
+case ${f,,} in *.appimage) exec sputnik-app run "$f" ;; *.exe|*.msi) exec sputnik-app run "$f" ;; esac
+exec xdg-open "$f"

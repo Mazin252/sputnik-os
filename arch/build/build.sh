@@ -41,11 +41,14 @@ step "Stage the sputnik-desktop package"
 cp -r "$SRC/rootfs" "$STAGE"
 bash "$SRC/build/stage-assets.sh" "$SRC" "$STAGE"
 find "$STAGE" -type d -exec chmod 755 {} +; find "$STAGE" -type f -exec chmod 644 {} +
-find "$STAGE/usr/bin" -type f -exec chmod 755 {} +; chmod 755 "$STAGE"/usr/lib/sputnik/*.so "$STAGE/usr/lib/sputnik/sputnik-bluetooth"
+chmod 755 "$STAGE"/etc/grub.d/* "$STAGE"/usr/lib/NetworkManager/dispatcher.d/*
+[[ -z ${SPUTNIK_UPDATE_KEY:-} ]] || install -m644 "$SPUTNIK_UPDATE_KEY" "$STAGE/usr/share/sputnik/update-key.pem"
+[[ -s $STAGE/usr/share/sputnik/update-key.pem ]] || die "no update-key.pem: installed systems could never check an update"
+find "$STAGE/usr/bin" -type f -exec chmod 755 {} +; chmod 755 "$STAGE"/usr/lib/sputnik/*.so "$STAGE/usr/lib/sputnik/sputnik-bluetooth" "$STAGE/usr/lib/sputnik/pick-file"
 grep -rlE '^#!' "$STAGE/usr/lib/sputnik" "$STAGE/usr/lib/initcpio" 2>/dev/null | xargs -r chmod 755
 id builder &>/dev/null || useradd -m builder
 PB=$WORK/pkg; mkdir -p "$PB"; cp "$SRC/build/PKGBUILD" "$SRC/build/sputnik-desktop.install" "$PB/"; chown -R builder "$PB"
-VER=$(date +0.8.0.%y%m%d%H%M); sed -i "s/^pkgver=.*/pkgver=$VER/" "$PB/PKGBUILD"
+VER=$(date +0.9.0.%y%m%d%H%M); sed -i "s/^pkgver=.*/pkgver=$VER/" "$PB/PKGBUILD"
 rm -f /build/repo/sputnik-desktop-*
 su builder -c "cd '$PB' && SPUTNIK_STAGE='$STAGE' PKGEXT=.pkg.tar.zst makepkg -fd --nodeps" 2>&1 | tail -4
 cp "$PB"/*.pkg.tar.zst /build/repo/; rm -f /build/repo/sputnik.*; repo-add -q /build/repo/sputnik.db.tar.gz /build/repo/*.pkg.tar.zst
@@ -64,6 +67,11 @@ en bluetooth.service dbus-org.bluez.service
 en power-profiles-daemon.service multi-user.target.wants/power-profiles-daemon.service
 en fstrim.timer multi-user.target.wants/fstrim.timer
 en vmtoolsd.service multi-user.target.wants/vmtoolsd.service
+en sputnik-firewall.service multi-user.target.wants/sputnik-firewall.service
+en sputnik-earlier.service multi-user.target.wants/sputnik-earlier.service
+en systemd-resolved.service sysinit.target.wants/systemd-resolved.service
+en NetworkManager-dispatcher.service dbus-org.freedesktop.nm-dispatcher.service
+ln -sf /run/systemd/resolve/stub-resolv.conf "$P/airootfs/etc/resolv.conf"
 en systemd-timesyncd.service sysinit.target.wants/systemd-timesyncd.service
 ln -sf /etc/systemd/system/sputnik-live.service "$S/multi-user.target.wants/sputnik-live.service"
 mkdir -p "$S/timers.target.wants"; ln -sf /etc/systemd/system/sputnik-live-keyring.timer "$S/timers.target.wants/sputnik-live-keyring.timer"
@@ -78,6 +86,7 @@ if ((DEV)); then
     export SPUTNIK_ZSTD=3
     printf 'openssh\nrsync\nwtype\nmesa-utils\nstrace\n' >> "$P/packages.x86_64"
     en sshd.service multi-user.target.wants/sshd.service
+    mkdir -p "$P/airootfs/etc/sputnik/firewall.d"; echo 'add element inet sputnik open_tcp { 22 }' > "$P/airootfs/etc/sputnik/firewall.d/dev.nft"
     [[ -f /build/devkey ]] || ssh-keygen -q -t ed25519 -N '' -f /build/devkey
     mkdir -p "$P/airootfs/etc/ssh/sshd_config.d" "$P/airootfs/root/.ssh"; cp /build/devkey.pub "$P/airootfs/root/.ssh/authorized_keys"
     echo 'PermitRootLogin prohibit-password' > "$P/airootfs/etc/ssh/sshd_config.d/dev.conf"
@@ -85,7 +94,7 @@ if ((DEV)); then
 fi
 
 step "mkarchiso"
-NAME=Sputnik_OS_0.8.0_amd64; ((DEV)) && NAME=${NAME}-DEV
+NAME=Sputnik_OS_0.9.0_amd64; ((DEV)) && NAME=${NAME}-DEV
 rm -f "$OUT"/*.iso
 mkarchiso -v -w "$WORK/iso" -o "$OUT" "$P"
 mv "$OUT"/Sputnik_Zero_Gravity-*.iso "$OUT/$NAME.iso"

@@ -3,9 +3,13 @@
 # mode "erase": the disk named in the settings becomes Sputnik's alone.
 # mode "alongside": dual boot. One new partition in space that no partition uses, plus a folder on the existing EFI partition.
 #   Existing partitions are never resized, formatted or changed; that is checked afterwards, and a failed attempt is undone.
+# "cryptpass" in the settings: the system part is encrypted (LUKS2). The kernel then lives on a small partition of its own, and a
+#   recovery key is made, printed once as "RECOVERY key" and kept nowhere.
 # Refuses the live medium and anything that is not a whole disk.
 set -Eeuo pipefail
 export LC_ALL=C
+# mounts of its own: otherwise the background services of the live system keep copies of them, and the encrypted disk could not be closed
+if [ "${1:-}" = install ] && [ -z "${SPUTNIK_OWN_MOUNTS:-}" ]; then SPUTNIK_OWN_MOUNTS=1 exec unshare --mount --propagation private "$0" "$@"; fi
 say() { echo "PROGRESS $1 $2"; }
 livedev() { local s; s=$(findmnt -no SOURCE /run/archiso/bootmnt 2>/dev/null || true); [ -n "$s" ] && lsblk -no PKNAME "$s" 2>/dev/null | head -1; [ -n "$s" ] && basename "$s"; }
 MIN=15000000000; ESP_TYPE=c12a7328-f81f-11d2-ba4b-00a0c93ec93b
@@ -56,20 +60,20 @@ disks() {
 [ -d /run/archiso/airootfs ] || { echo "Run this from the Sputnik live medium." >&2; exit 1; }
 IFS= read -r json
 get() { printf '%s' "$json" | sed -n "s/.*\"$1\":\"\(\([^\"\\\\]\|\\\\.\)*\)\".*/\1/p" | sed 's/\\\(["\\/]\)/\1/g'; }
-mode=$(get mode) disk=$(get disk) lang=$(get lang) kb=$(get kb) zone=$(get zone) full=$(get full) user=$(get user) pass=$(get pass) host=$(get host); unset json
+mode=$(get mode) disk=$(get disk) lang=$(get lang) kb=$(get kb) zone=$(get zone) full=$(get full) user=$(get user) pass=$(get pass) host=$(get host) cpass=$(get cryptpass) face=$(get face); unset json
 usable | grep -qxF "$disk" || { echo "$disk cannot be used" >&2; exit 1; }
 case $mode in
     erase) busy "$disk" && { echo "$disk is in use. Close the windows that show its files, then try again." >&2; exit 1; } ;;
     alongside) [ "$(alongside_state "$disk")" = ok ] || { echo "There is no room for a second system on $disk" >&2; exit 1; } ;;
     *) echo "Choose how to install" >&2; exit 1 ;;
 esac
-[[ $user =~ ^[a-z][a-z0-9_-]{0,30}$ && ${#pass} -ge 6 && $host =~ ^[a-zA-Z0-9-]{1,40}$ && $lang =~ ^[a-zA-Z_]+\.UTF-8$ && $kb =~ ^[a-z]+$ && -f /usr/share/zoneinfo/$zone ]] || { echo "The settings are not valid" >&2; exit 1; }
+[[ $user =~ ^[a-z][a-z0-9_-]{0,30}$ && ${#pass} -ge 6 && $host =~ ^[a-zA-Z0-9-]{1,40}$ && $lang =~ ^[a-zA-Z_]+\.UTF-8$ && $kb =~ ^[a-z]+$ && -f /usr/share/zoneinfo/$zone ]] && { [ -z "$cpass" ] || [[ ${#cpass} -ge 8 && $cpass != *[!\ -~]* ]]; } || { echo "The settings are not valid" >&2; exit 1; }
 T=/run/sputnik-target; SRC=/run/archiso/airootfs
 NEW=; OLDESP=0
-cleanup() { set +e; umount -R "$T" 2>/dev/null; }
-undo() { # alongside only: take our own partition and folder away again
+cleanup() { set +e; umount -R "$T" 2>/dev/null; [ -e /dev/mapper/cryptroot ] && cryptsetup close cryptroot 2>/dev/null; }
+undo() { # alongside only: take our own partitions and folder away again
     [ -n "$NEW" ] || return 0
-    set +e; udevadm settle; sgdisk -d "$(cat "/sys/class/block/${NEW#/dev/}/partition")" "$disk" >/dev/null 2>&1; partx -u "$disk" 2>/dev/null
+    set +e; udevadm settle; for n in $NEW; do sgdisk -d "$(cat "/sys/class/block/${n#/dev/}/partition")" "$disk" >/dev/null 2>&1; done; partx -u "$disk" 2>/dev/null
     if [ $OLDESP = 0 ] && mkdir -p "$T" && mount -t vfat "$E" "$T" 2>/dev/null; then rm -rf "$T/EFI/Sputnik"; umount "$T"
         for b in $(efibootmgr 2>/dev/null | sed -n 's/^Boot\([0-9A-F]\{4\}\)\*\{0,1\} Sputnik\([[:space:]].*\)\{0,1\}$/\1/p'); do efibootmgr -q -B -b "$b"; done
     fi
@@ -83,9 +87,11 @@ say 2 "Preparing the disk"
 if [ "$mode" = erase ]; then
     wipefs -aq "$disk"; sgdisk -Z "$disk" >/dev/null 2>&1 || true
     # BIOS boot + EFI + system: the result starts on both kinds of firmware
-    sgdisk -n 1:0:+2M -t 1:ef02 -c 1:bios -n 2:0:+512M -t 2:ef00 -c 2:efi -n 3:0:0 -t 3:8300 -c 3:sputnik "$disk" >/dev/null
+    # encrypted: the kernel gets a partition of its own, because the boot menu comes before the password
+    if [ -n "$cpass" ]; then rest=(-n 3:0:+1G -t 3:8300 -c 3:sputnik-boot -n 4:0:0 -t 4:8309 -c 4:sputnik); else rest=(-n 3:0:0 -t 3:8300 -c 3:sputnik); fi
+    sgdisk -n 1:0:+2M -t 1:ef02 -c 1:bios -n 2:0:+512M -t 2:ef00 -c 2:efi "${rest[@]}" "$disk" >/dev/null
     partprobe "$disk"; udevadm settle
-    E=$(p 2); R=$(p 3); for i in 1 2 3 4 5; do [ -b "$R" ] && break; sleep 1; done
+    E=$(p 2); if [ -n "$cpass" ]; then B=$(p 3); R=$(p 4); else R=$(p 3); fi; for i in 1 2 3 4 5; do [ -b "$R" ] && break; sleep 1; done
     mkfs.fat -F 32 -n EFI "$E" >/dev/null
 else
     E=$(esp_of "$disk"); before=$(table); sgdisk -b /run/sputnik-partitions.backup "$disk" >/dev/null
@@ -93,25 +99,42 @@ else
     mkdir -p "$T"; mount -t vfat -o ro "$E" "$T"; room=$(df -Pk "$T" | awk 'NR==2{print $4}'); [ ! -d "$T/EFI/Sputnik" ] || OLDESP=1; umount "$T"
     [ "$room" -ge 5120 ] || { echo "The EFI partition of this disk is full" >&2; exit 1; }
     read -r start length < <(largest_free "$disk"); u=$(( $(cat "/sys/block/${disk#/dev/}/queue/logical_block_size") / 512 ))
-    sgdisk -n "0:$((start / u)):$(( (start + length) / u - 1 ))" -t 0:8300 -c 0:sputnik "$disk" >/dev/null
+    want=1; first=$((start / u)); last=$(( (start + length) / u - 1 )); mid=$(( first + 2097152 / u ))
+    if [ -n "$cpass" ]; then want=2; sgdisk -n "0:$first:$((mid - 1))" -t 0:8300 -c 0:sputnik-boot -n "0:$mid:$last" -t 0:8309 -c 0:sputnik "$disk" >/dev/null
+    else sgdisk -n "0:$first:$last" -t 0:8300 -c 0:sputnik "$disk" >/dev/null; fi
     partx -u "$disk" 2>/dev/null || partprobe "$disk"; udevadm settle
     after=$(table); added=$(comm -13 <(echo "$before") <(echo "$after"))
-    # every old entry must still be there, letter for letter, and exactly one new one
-    if [ -n "$(comm -23 <(echo "$before") <(echo "$after"))" ] || [ "$(echo "$added" | wc -l)" != 1 ]; then
+    # every old entry must still be there, letter for letter, and exactly the new ones
+    if [ -n "$(comm -23 <(echo "$before") <(echo "$after"))" ] || [ "$(echo "$added" | wc -l)" != $want ]; then
         sgdisk -l /run/sputnik-partitions.backup "$disk" >/dev/null; partx -u "$disk" 2>/dev/null || true
         echo "The partition table did not come out as planned; it was put back." >&2; exit 1
     fi
-    NEW=${added%% *}; R=$NEW; for i in 1 2 3 4 5; do [ -b "$R" ] && break; sleep 1; done
-    [ "$(cat "/sys/class/block/${R#/dev/}/start")" = "$start" ] || { echo "The new partition is not where it should be" >&2; exit 1; }
-    wipefs -aq "$R"
+    NEW=$(cut -d' ' -f1 <<< "$added" | xargs); R=; B=
+    for n in $NEW; do for i in 1 2 3 4 5; do [ -b "$n" ] && break; sleep 1; done
+        case $(cat "/sys/class/block/${n#/dev/}/start") in "$start") [ $want = 2 ] && B=$n || R=$n ;; $((start + 2097152))) R=$n ;; esac; done
+    [ -n "$R" ] && { [ $want = 1 ] || [ -n "$B" ]; } || { echo "The new partition is not where it should be" >&2; exit 1; }
+    for n in $NEW; do wipefs -aq "$n"; done
 fi
-mkfs.btrfs -qf -L sputnik "$R"
+D=$R
+if [ -n "$cpass" ]; then
+    say 3 "Encrypting the disk"
+    # the letters of the recovery key are in the same place on every Latin keyboard
+    key=$(head -c 4096 /dev/urandom | tr -dc cbdefghijklnrtuv | cut -c1-40 | sed 's/.\{5\}/&-/g; s/-$//')
+    [ ${#key} = 47 ] || { echo "No recovery key could be made" >&2; exit 1; }
+    printf %s "$cpass" | cryptsetup luksFormat -q --type luks2 --label sputnik-crypt --key-file - "$R"
+    cryptsetup luksAddKey -q --key-file <(printf %s "$cpass") "$R" <(printf %s "$key")
+    printf %s "$key" | cryptsetup open --test-passphrase --key-file - "$R"          # it must work before anybody writes it down
+    printf %s "$cpass" | cryptsetup open --key-file - "$R" cryptroot
+    D=/dev/mapper/cryptroot; mkfs.ext4 -qF -L sputnik-boot "$B"
+fi
+mkfs.btrfs -qf -L sputnik "$D"
 say 6 "Creating the file system"
-mkdir -p "$T"; mount "$R" "$T"; for s in @ @home @log @pkg @snapshots; do btrfs -q subvolume create "$T/$s"; done; umount "$T"
-o=noatime,compress=zstd:3; mount -o $o,subvol=/@ "$R" "$T"
-mkdir -p "$T"/{home,var/log,var/cache/pacman/pkg,.snapshots,boot/efi}
-mount -o $o,subvol=/@home "$R" "$T/home"; mount -o $o,subvol=/@log "$R" "$T/var/log"; mount -o $o,subvol=/@pkg "$R" "$T/var/cache/pacman/pkg"; mount -o $o,subvol=/@snapshots "$R" "$T/.snapshots"
-mount -t vfat "$E" "$T/boot/efi"
+mkdir -p "$T"; mount "$D" "$T"; for s in @ @home @log @pkg @snapshots; do btrfs -q subvolume create "$T/$s"; done; umount "$T"
+o=noatime,compress=zstd:3; mount -o $o,subvol=/@ "$D" "$T"
+mkdir -p "$T"/{home,var/log,var/cache/pacman/pkg,.snapshots,boot}
+mount -o $o,subvol=/@home "$D" "$T/home"; mount -o $o,subvol=/@log "$D" "$T/var/log"; mount -o $o,subvol=/@pkg "$D" "$T/var/cache/pacman/pkg"; mount -o $o,subvol=/@snapshots "$D" "$T/.snapshots"
+[ -z "$cpass" ] || mount "$B" "$T/boot"
+mkdir -p "$T/boot/efi"; mount -t vfat "$E" "$T/boot/efi"
 
 say 10 "Copying the system"
 total=$(du -sxk "$SRC" | cut -f1)
@@ -126,7 +149,7 @@ genfstab -U "$T" | sed 's/,subvolid=[0-9]*//; s/subvolid=[0-9]*,//' > "$T/etc/fs
 say 68 "Language, time and keyboard"
 ln -sf "/usr/share/zoneinfo/$zone" "$T/etc/localtime"
 sed -i "s/^#\($lang .*\)/\1/; s/^#\(en_US.UTF-8 .*\)/\1/" "$T/etc/locale.gen"; echo "LANG=$lang" > "$T/etc/locale.conf"
-vc=$kb; case $kb in gb) vc=uk;; ara) vc=us;; esac; echo "KEYMAP=$vc" > "$T/etc/vconsole.conf"
+vc=$kb; case $kb in gb) vc=uk;; ara) vc=us;; esac; xk=$kb; [ "$kb" != ara ] || xk=us; printf 'KEYMAP=%s\nXKBLAYOUT=%s\n' "$vc" "$xk" > "$T/etc/vconsole.conf"
 echo "$host" > "$T/etc/hostname"; printf '127.0.0.1 localhost\n::1 localhost\n127.0.1.1 %s\n' "$host" > "$T/etc/hosts"
 arch-chroot "$T" locale-gen >/dev/null
 # Windows keeps the hardware clock in local time. Doing the same here keeps both clocks right
@@ -139,12 +162,17 @@ case $kb in ara|ru) xkb="us,$kb";; us) xkb=us,ara;; *) xkb=$kb;; esac
 case $lang in ar*) ui=ar; [ "$xkb" = us ] && xkb=us,ara;; *) ui=en;; esac
 install -d -o 1000 -g 1000 "$T/home/$user/.config/sputnik"; echo "{\"kbLayout\":\"$xkb\",\"lang\":\"$ui\"}" > "$T/home/$user/.config/sputnik/settings.json"; chown 1000:1000 "$T/home/$user/.config/sputnik/settings.json"
 chown 1000:1000 "$T/home/$user/.config"
+if [[ $face =~ ^[a-z0-9-]{1,30}$ && -f $T/usr/share/sputnik/faces/$face.png ]]; then
+    install -o 1000 -g 1000 -m644 "$T/usr/share/sputnik/faces/$face.png" "$T/home/$user/.face"
+    install -d -m1777 "$T/var/lib/sputnik/faces"; install -o 1000 -g 1000 -m644 "$T/usr/share/sputnik/faces/$face.png" "$T/var/lib/sputnik/faces/$user.png"
+fi
 say 76 "Preparing the kernel"
 k=$(ls "$T/usr/lib/modules" | head -1); cp "$T/usr/lib/modules/$k/vmlinuz" "$T/boot/vmlinuz-linux"
 cat > "$T/etc/mkinitcpio.conf.d/sputnik.conf" <<'E'
-HOOKS=(base sputnik-vblank udev plymouth autodetect microcode modconf kms keyboard keymap consolefont block filesystems fsck)
+HOOKS=(base sputnik-vblank udev plymouth autodetect microcode modconf kms keyboard keymap consolefont block @CRYPT@sputnik-restore filesystems fsck)
 COMPRESSION="zstd"
 E
+sed -i "s/@CRYPT@/${cpass:+encrypt }/" "$T/etc/mkinitcpio.conf.d/sputnik.conf"
 cat > "$T/etc/mkinitcpio.d/linux.preset" <<'E'
 ALL_kver="/boot/vmlinuz-linux"
 PRESETS=('default' 'fallback')
@@ -170,6 +198,7 @@ GRUB_THEME="/usr/share/sputnik/grub/theme.txt"
 GRUB_DISABLE_OS_PROBER=true
 GRUB_DISABLE_BOOTNEXT=true
 E
+if [ -n "$cpass" ]; then sed -i "s/^GRUB_CMDLINE_LINUX=.*/GRUB_CMDLINE_LINUX=\"cryptdevice=UUID=$(blkid -s UUID -o value "$R"):cryptroot\"/; s/part_gpt btrfs/part_gpt ext2/" "$T/etc/default/grub"; fi
 if [ "$mode" = erase ]; then
     arch-chroot "$T" grub-install --target=i386-pc --recheck "$disk" >/dev/null 2>&1 || echo "BIOS boot loader was not installed"
     arch-chroot "$T" grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Sputnik --removable --recheck >/dev/null 2>&1 || { [ ! -d /sys/firmware/efi ] || { echo "EFI boot loader failed" >&2; exit 1; }; }
@@ -203,9 +232,15 @@ fi
 arch-chroot "$T" grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1
 grep -q 'vmlinuz-linux' "$T/boot/grub/grub.cfg" || { echo "The boot menu is empty" >&2; exit 1; }
 say 96 "First snapshot"
-mkdir -p "$T/.snapshots"; id=$(date +%Y%m%d-%H%M%S); mkdir "$T/.snapshots/$id"; echo "Fresh installation" > "$T/.snapshots/$id/note"; btrfs -q subvolume snapshot -r "$T" "$T/.snapshots/$id/system" || rmdir "$T/.snapshots/$id" 2>/dev/null || true
+mkdir -p "$T/.snapshots"; id=$(date +%Y%m%d-%H%M%S); mkdir "$T/.snapshots/$id"; echo "Fresh installation" > "$T/.snapshots/$id/note"; if btrfs -q subvolume snapshot -r "$T" "$T/.snapshots/$id/system"; then
+    [ -z "$cpass" ] || { mkdir -p "$T/boot/snap/$id"; cp "$T/boot/vmlinuz-linux" "$T/boot/initramfs-linux.img" "$T/boot/snap/$id/"; }
+    : > "$T/.snapshots/$id/bootable"
+else echo "(no first snapshot)"; fi
 say 98 "Finishing"
 sync; umount -R "$T"
+# everything is on the disk here: the key is shown first, and a disk that closes late is no failure
+if [ -n "$cpass" ]; then echo "RECOVERY $key"; unset key; for i in 1 2 3 4 5; do cryptsetup close cryptroot 2>/dev/null && break; udevadm settle; sleep 1; done; fi
+unset cpass
 if [ "$mode" = alongside ] && [ -n "$(comm -23 <(echo "$before") <(table))" ]; then echo "The other partitions changed during the installation" >&2; exit 1; fi
 NEW=
 say 100 "Done"

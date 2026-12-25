@@ -1,0 +1,4 @@
+#!/bin/bash
+# the small shell of the boot image has no date
+build() { add_binary btrfs; add_binary date; [ -e /etc/localtime ] && add_file "$(realpath /etc/localtime)" /etc/localtime; add_module btrfs; add_runscript; }
+help() { echo "Going back to an earlier version from the boot menu (sputnik.restore=ID, see sputnik-timemachine)"; }

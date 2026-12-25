@@ -115,7 +115,8 @@ fun display_normal() {
     if (global.prompt) { global.prompt.SetOpacity(0); global.bullets.SetOpacity(0); }
 }
 fun display_password(prompt, bullets) {
-    txt = Image.Text(prompt, 0.94, 0.96, 0.98);
+    # the only password asked for here is the one of the encrypted disk; the text of cryptsetup ("... access the cryptroot volume") helps nobody
+    txt = Image.Text("Enter the password of your disk, or the recovery key, then press Enter", 0.94, 0.96, 0.98);
     global.prompt = Sprite(txt);
     global.prompt.SetPosition(CX - txt.GetWidth() / 2, 960 * S, 20);
     b = "";

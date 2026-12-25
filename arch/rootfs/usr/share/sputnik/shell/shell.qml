@@ -77,6 +77,8 @@ ShellRoot {
         function widgets(on: bool) { Config.d.showWidgets = on }
         function panel(name: string) { Panels.toggle(name) }
         function close() { Panels.close(); Panels.context = null }
+        function face() { Me.look() }
+        function game(on: string): string { if (on === "on" || on === "off") Perf.game = on === "on"; return Perf.game ? "on" : "off" }
         function reset() { Widgets.reset() }
         function scene(id: string) { if (id === "none") Scenes.leave(); else Scenes.apply(id) }
         function scenes(): string { return Scenes.all.map(s => s.id + "\t" + s.name).join("\n") }
@@ -129,6 +131,12 @@ ShellRoot {
             tell.command = ["sh", "-c", 'a=$(timeout 120 notify-send -a "Sputnik OS" -i sputnik-store -A default="$3" -A open="$3" "$1" "$2"); [ -n "$a" ] && exec sputnik-app software updates', "x", qsTr("Sputnik %1 is ready").arg(m[1]), qsTr("Update from the App Store, on the Updates page."), qsTr("Show")]; tell.running = true } } }
     Process { id: tell }
     Timer { interval: 90000; running: Config.d.updateCheck && Date.now() - Config.d.updateAsked > 72000000; onTriggered: { Config.d.updateAsked = Date.now(); newer.running = true } }
+
+    // once: an NVIDIA card that would run better with NVIDIA's own driver
+    Process { id: gpuLook; command: ["/usr/lib/sputnik/drivers", "check"]
+        stdout: StdioCollector { onStreamFinished: { Config.d.nvidiaAsked = true; if (!/^fits=yes$/m.test(text) || !/^installed=no$/m.test(text)) return
+            tell.command = ["sh", "-c", 'a=$(timeout 120 notify-send -a "Sputnik OS" -i sputnik-settings -A default="$3" -A open="$3" "$1" "$2"); [ -n "$a" ] && exec sputnik-app settings display', "x", qsTr("There is an NVIDIA graphics card in this computer"), qsTr("Games run much faster with the driver from NVIDIA. It can be installed with one click."), qsTr("Show")]; tell.running = true } } }
+    Timer { interval: 45000; running: Config.d.firstRunDone && !Config.d.nvidiaAsked; onTriggered: gpuLook.running = true }
 
     // first start of a new account: the welcome window
     Timer { running: !Config.d.firstRunDone; interval: 2600; onTriggered: if (!Config.d.firstRunDone) Actions.app("welcome") }

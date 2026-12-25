@@ -1,0 +1,26 @@
+#!/bin/bash
+# What the programs from Flathub may use.  app-access list | app-access set ID network|files|devices|sound on|off
+# list: id, name, then on / off / - (never asked for it) for each of the four. Kept in Flatpak's own overrides, for this user.
+set -u; export LC_ALL=C.UTF-8; command -v flatpak >/dev/null || exit 0
+o=${XDG_DATA_HOME:-$HOME/.local/share}/flatpak/overrides
+wants() {   # 0 when the text of a permission file ($1) asks for $2
+    case $2 in
+    network) grep -qE '^shared=(.*;)?network;' <<<"$1" ;;
+    files) grep -qE '^filesystems=(.*;)?(host|home|~|/|xdg-(desktop|documents|download|music|pictures|videos|public-share))[^;]*;' <<<"$1" ;;
+    devices) grep -qE '^devices=(.*;)?all;' <<<"$1" ;;
+    sound) grep -qE '^sockets=(.*;)?pulseaudio;' <<<"$1" ;; esac; }
+has() { [ -f "$o/$1" ] && grep -qE "$2" "$o/$1"; }
+off() { case $2 in network) has "$1" '^shared=(.*;)?!network;' ;; files) has "$1" '^filesystems=(.*;)?!host:reset;' ;; devices) has "$1" '^devices=(.*;)?!all;' ;; sound) has "$1" '^sockets=(.*;)?!pulseaudio;' ;; esac; }
+case ${1:-list} in
+list) flatpak list --app --columns=application,name 2>/dev/null | while IFS=$'\t' read -r id name; do
+        m=$(flatpak info --show-metadata "$id" 2>/dev/null | sed -n '/^\[Context\]/,/^\[[^C]/p'); printf '%s\t%s' "$id" "$name"
+        for k in network files devices sound; do if ! wants "$m" $k; then printf '\t-'; elif off "$id" $k; then printf '\toff'; else printf '\ton'; fi; done; echo; done ;;
+set) [[ ${2:-} =~ ^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+){2,}$ ]] || exit 2
+    case $3=$4 in
+    network=off) flatpak override --user --unshare=network "$2" ;; network=on) flatpak override --user --share=network "$2" ;;
+    devices=off) flatpak override --user --nodevice=all --device=dri "$2" ;; devices=on) flatpak override --user --device=all "$2" ;;
+    sound=off) flatpak override --user --nosocket=pulseaudio "$2" ;; sound=on) flatpak override --user --socket=pulseaudio "$2" ;;
+    files=off) flatpak override --user --nofilesystem=host:reset "$2" ;;
+    files=on) [ -f "$o/$2" ] && sed -i -E '/^filesystems=/s/!host:reset;//; /^filesystems=$/d' "$o/$2" ;;
+    *) exit 2 ;; esac ;;
+*) exit 2 ;; esac

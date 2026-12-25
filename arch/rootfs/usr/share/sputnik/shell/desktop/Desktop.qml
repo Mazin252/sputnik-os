@@ -18,7 +18,7 @@ PanelWindow {
     // window.
     WlrLayershell.keyboardFocus: typing ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     readonly property bool editing: !!home.Window.activeFocusItem && "cursorPosition" in home.Window.activeFocusItem
-    readonly property bool typing: pointer.hovered && editing
+    readonly property bool typing: pointer.hovered && (editing || icons.naming !== "")
     onTypingChanged: if (!typing) home.forceActiveFocus()
     Item { id: home; anchors.fill: parent; HoverHandler { id: pointer } }
     readonly property real u: Math.max(0.62, Math.min(2.2, Math.min(width / 1920, height / 1080)))
@@ -27,10 +27,21 @@ PanelWindow {
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        onClicked: m => { home.forceActiveFocus(); if (m.button === Qt.RightButton) win.menu(m.x, m.y) }
+        onClicked: m => { home.forceActiveFocus(); icons.sel = ""; icons.naming = ""; if (m.button === Qt.RightButton) win.menu(m.x, m.y) }
         onPressAndHold: Panels.editing = !Panels.editing
     }
-    DropArea { anchors.fill: parent; keys: ["text/uri-list"]; onDropped: d => { if (d.hasUrls) { Local.shelfAdd(d.urls); d.accept(Qt.CopyAction); Panels.show("shelf", win.screen) } } }
+    DropArea { anchors.fill: parent; keys: ["text/uri-list"]; onDropped: d => { if (d.hasUrls) win.dropped([...d.urls], d) } }
+    // files dropped on the desktop: the user says what should happen, a file never moves by surprise
+    function dropped(urls, d) {
+        const files = urls.map(u => String(u)).filter(u => u.startsWith("file://")).map(u => decodeURIComponent(u.slice(7)))
+        const shelf = () => { Local.shelfAdd(urls); Panels.show("shelf", win.screen) }
+        d.accept(Qt.CopyAction)
+        if (!files.length || !Config.d.deskShow || !Config.d.deskFiles) return shelf()
+        const go = how => () => Quickshell.execDetached(["/usr/lib/sputnik/desk", how, ...files])
+        Panels.context = { screen: screen.name, x: d.x, y: d.y, items: [
+            { text: qsTr("Move to the desktop"), icon: "drive_file_move", run: go("move") }, { text: qsTr("Copy to the desktop"), icon: "content_copy", run: go("copy") }, { text: qsTr("Make a shortcut"), icon: "link", run: go("link") },
+            { sep: true }, { text: qsTr("Put on the Orbit Shelf"), icon: "inventory_2", run: shelf } ] }
+    }
 
     // layout grid while editing
     Rectangle { anchors.fill: parent; color: "#000814"; opacity: win.edit ? 0.32 : 0; Behavior on opacity { NumberAnimation { duration: Motion.widget } } }
@@ -47,6 +58,9 @@ PanelWindow {
             WidgetHost { required property var modelData; info: modelData; desk: win }
         }
     }
+
+    Loader { id: iconsLoader; anchors.fill: parent; active: Config.d.deskShow; visible: !win.edit && Panels.open !== "launchpad" && !LockState.locking; sourceComponent: DeskIcons { desk: win } }
+    readonly property var icons: iconsLoader.item ?? ({ sel: "", naming: "" })
 
     // edit toolbar
     Glass {
@@ -82,6 +96,7 @@ PanelWindow {
             { text: qsTr("Change wallpaper"), icon: "wallpaper", run: () => Panels.show("wallpapers", win.screen) },
             { text: qsTr("Edit desktop and widgets"), icon: "widgets", run: () => Panels.editing = true },
             { text: Config.d.showWidgets ? qsTr("Hide widgets") : qsTr("Show widgets"), icon: Config.d.showWidgets ? "visibility_off" : "visibility", run: () => Config.d.showWidgets = !Config.d.showWidgets },
+            { text: Config.d.deskShow ? qsTr("Hide desktop icons") : qsTr("Show desktop icons"), icon: "apps", run: () => Config.d.deskShow = !Config.d.deskShow },
             { sep: true },
             { text: qsTr("Open terminal"), icon: "terminal", run: () => Apps.run(["xfce4-terminal"]) },
             { text: qsTr("Get apps"), icon: "shopping_bag", run: () => Actions.app("software", "store") },
@@ -89,6 +104,6 @@ PanelWindow {
             { text: qsTr("Orbit Shelf"), icon: "inventory_2", run: () => Panels.show("shelf", win.screen) },
             { sep: true },
             { text: qsTr("Display settings"), icon: "monitor", run: () => Actions.app("settings", "display") },
-            { text: qsTr("Personalize"), icon: "palette", run: () => Actions.app("settings") } ] }
+            { text: qsTr("Customise"), icon: "palette", run: () => Actions.app("settings", "customise") } ] }
     }
 }

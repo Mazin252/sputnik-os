@@ -1,0 +1,17 @@
+#!/bin/bash
+# The Desktop folder, for the icons on the desktop.  desk dir | desk move|copy|link FILE... | desk trash FILE | desk rename FILE NAME
+# Nothing is ever replaced: a second "photo.jpg" becomes "photo 2.jpg".
+set -u; export LC_ALL=C.UTF-8
+d=$(xdg-user-dir DESKTOP 2>/dev/null); [ -n "$d" ] && [ "$d" != "$HOME" ] && [ "$d" != "$HOME/" ] || d=$HOME/Desktop
+free() { local n=$1 b e i=2; b=${n%.*}; e=${n##*.}; [ "$b" = "$n" ] || [ -z "$b" ] && { b=$n; e=; }
+    while [ -e "$d/$n" ] || [ -L "$d/$n" ]; do n="$b $i${e:+.$e}"; i=$((i + 1)); done; printf %s "$n"; }
+case ${1:-} in
+dir) mkdir -p "$d"; printf '%s\n' "$d" ;;
+move|copy|link) mkdir -p "$d"; rc=0; for f in "${@:2}"; do [ -e "$f" ] || { rc=1; continue; }
+        [ "$1" = move ] && [ "$(dirname "$(realpath -s "$f")")" = "$(realpath "$d")" ] && continue
+        n=$(free "$(basename "$f")")
+        case $1 in move) mv -n -- "$f" "$d/$n" ;; copy) cp -r --reflink=auto --update=none -- "$f" "$d/$n" ;; link) ln -s -- "$(realpath -s "$f")" "$d/$n" ;; esac || rc=1; done; exit $rc ;;
+trash) [ "$(dirname "$2")" = "$d" ] && exec gio trash -- "$2" ;;
+rename) [ "$(dirname "$2")" = "$d" ] && [ -n "$3" ] && [[ $3 != */* && $3 != . && $3 != .. ]] && [ ! -e "$d/$3" ] && exec mv -n -- "$2" "$d/$3" ;;
+*) exit 2 ;;
+esac
