@@ -71,11 +71,19 @@ esac
 T=/run/sputnik-target; SRC=/run/archiso/airootfs
 NEW=; OLDESP=0
 cleanup() { set +e; umount -R "$T" 2>/dev/null; [ -e /dev/mapper/cryptroot ] && cryptsetup close cryptroot 2>/dev/null; }
+entries() { efibootmgr 2>/dev/null | sed -n 's/^Boot\([0-9A-F]\{4\}\)\*\{0,1\} Sputnik\t\(.*\)$/\1 \2/p' | tr -d '\r'; }      # start entries of the firmware: number, place
+register() { # GRUB leaves an entry with our name alone, even one of a disk that is gone. So: a new one, first in the order, then the old ones of
+    # this partition and of vanished disks go. An entry of another Sputnik that is still there stays.
+    [ -d /sys/firmware/efi/efivars ] || return 0
+    local id b w u old; id=$(blkid -s PARTUUID -o value "$E"); old=$(entries)
+    efibootmgr -q -c -d "$disk" -p "$(cat "/sys/class/block/${E#/dev/}/partition")" -L Sputnik -l '\EFI\Sputnik\grubx64.efi' 2>/dev/null || return 0
+    while read -r b w; do u=$(grep -oiE '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}' <<< "$w" | head -1 || true); u=${u,,}
+        if [ -n "$u" ] && { [ "$u" = "${id,,}" ] || [ ! -e "/dev/disk/by-partuuid/$u" ]; }; then efibootmgr -q -B -b "$b" || true; fi; done <<< "$old"; }
 undo() { # alongside only: take our own partitions and folder away again
     [ -n "$NEW" ] || return 0
     set +e; udevadm settle; for n in $NEW; do sgdisk -d "$(cat "/sys/class/block/${n#/dev/}/partition")" "$disk" >/dev/null 2>&1; done; partx -u "$disk" 2>/dev/null
     if [ $OLDESP = 0 ] && mkdir -p "$T" && mount -t vfat "$E" "$T" 2>/dev/null; then rm -rf "$T/EFI/Sputnik"; umount "$T"
-        for b in $(efibootmgr 2>/dev/null | sed -n 's/^Boot\([0-9A-F]\{4\}\)\*\{0,1\} Sputnik\([[:space:]].*\)\{0,1\}$/\1/p'); do efibootmgr -q -B -b "$b"; done
+        for b in $(entries | awk -v p="$(blkid -s PARTUUID -o value "$E")" 'index(tolower($2), p) {print $1}'); do efibootmgr -q -B -b "$b"; done
     fi
     echo "The disk is as it was before." >&2
 }
@@ -203,9 +211,11 @@ if [ "$mode" = erase ]; then
     arch-chroot "$T" grub-install --target=i386-pc --recheck "$disk" >/dev/null 2>&1 || echo "BIOS boot loader was not installed"
     arch-chroot "$T" grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Sputnik --removable --recheck >/dev/null 2>&1 || { [ ! -d /sys/firmware/efi ] || { echo "EFI boot loader failed" >&2; exit 1; }; }
     [ -d /sys/firmware/efi/efivars ] && arch-chroot "$T" grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Sputnik >/dev/null 2>&1 || true
+    register
 else
     # only our own folder and firmware entry: no --removable, EFI/BOOT belongs to the other system
     arch-chroot "$T" grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Sputnik --recheck >/dev/null 2>&1 || { echo "The boot loader could not be installed" >&2; exit 1; }
+    register
     sed -i 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=8/' "$T/etc/default/grub"
     if [ -e "$T/boot/efi/EFI/Microsoft/Boot/bootmgfw.efi" ]; then
         # BitLocker compares how the computer started and asks for its recovery key when something else came first. For such a Windows the
