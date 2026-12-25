@@ -15,6 +15,7 @@ python3 i18n/make.py $SHELL_DIR i18n /tmp --check >/tmp/e && ok "$(head -1 /tmp/
 check "frame pacing hook runs before udev (live)"            'grep -qE "HOOKS=\(base sputnik-vblank udev" iso/airootfs/etc/mkinitcpio.conf.d/archiso.conf'
 check "installer has mounts of its own (closing the disk)"     'grep -q "unshare --mount" $R/usr/lib/sputnik/installer'
 check "installer makes its own firmware entry (both ways)"     '[ $(grep -c "^    register$" $R/usr/lib/sputnik/installer) = 2 ]'
+check "start menu keeps its look on an encrypted disk"         'grep -q "/boot/grub/themes/sputnik/theme.txt" $R/usr/lib/sputnik/installer'
 check "recovery key is shown before the disk is closed"      'grep -q "RECOVERY .*cryptsetup close" $R/usr/lib/sputnik/installer'
 check "frame pacing hook runs before udev (installed)"       'grep -qE "HOOKS=\(base sputnik-vblank udev" $R/usr/lib/sputnik/installer'
 check "no blur on a software renderer"                       'grep -q "if software and (profile == \"full\"" $R/usr/share/sputnik/hypr/sputnik.lua'

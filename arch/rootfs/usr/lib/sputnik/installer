@@ -239,12 +239,14 @@ E2
         chmod 755 "$T/etc/grub.d/11_windows"
     fi
 fi
+# the start menu cannot read the encrypted part: its look goes next to the kernel
+if [ -n "$cpass" ]; then mkdir -p "$T/boot/grub/themes"; cp -r "$T/usr/share/sputnik/grub" "$T/boot/grub/themes/sputnik"; sed -i 's#^GRUB_THEME=.*#GRUB_THEME="/boot/grub/themes/sputnik/theme.txt"#' "$T/etc/default/grub"; fi
 arch-chroot "$T" grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1
 grep -q 'vmlinuz-linux' "$T/boot/grub/grub.cfg" || { echo "The boot menu is empty" >&2; exit 1; }
 say 96 "First snapshot"
 mkdir -p "$T/.snapshots"; id=$(date +%Y%m%d-%H%M%S); mkdir "$T/.snapshots/$id"; echo "Fresh installation" > "$T/.snapshots/$id/note"; if btrfs -q subvolume snapshot -r "$T" "$T/.snapshots/$id/system"; then
     [ -z "$cpass" ] || { mkdir -p "$T/boot/snap/$id"; cp "$T/boot/vmlinuz-linux" "$T/boot/initramfs-linux.img" "$T/boot/snap/$id/"; }
-    : > "$T/.snapshots/$id/bootable"
+    : > "$T/.snapshots/$id/bootable"; arch-chroot "$T" sputnik-timemachine menu || true      # in the start menu from the first start on
 else echo "(no first snapshot)"; fi
 say 98 "Finishing"
 sync; umount -R "$T"
