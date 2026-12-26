@@ -1,4 +1,10 @@
 # Changelog
+## 0.9.1 — 2026-12-26
+Fixed
+- Many Qt programs closed at once when started: Prism Launcher, Telegram, qBittorrent, KeePassXC and Shotcut (all five seen in a test).
+  They load libwayland later and privately, where `native/app-bridge.c` did not find its functions. `tests/app-bridge-test.sh` now
+  checks this case too.
+
 ## 0.9.0 — 2026-12-25
 Privacy and safety
 - Installer: the disk can be encrypted (LUKS2, new installations only) with a password and a recovery key that is shown once.

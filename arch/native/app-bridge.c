@@ -65,6 +65,17 @@ static void args_from_va(const char *sig, union wl_argument *a, va_list ap)
     }
 }
 
+/* The real libwayland function. Qt programs load libwayland privately, with their Wayland plugin: RTLD_NEXT does not see it there. */
+static void *real_of(const char *name)
+{
+    void *f = dlsym(RTLD_NEXT, name);
+    if (!f) {
+        void *lib = dlopen("libwayland-client.so.0", RTLD_LAZY | RTLD_NOLOAD);
+        if (lib) f = dlsym(lib, name);
+    }
+    return f;
+}
+
 /* ---- 1. minimise ------------------------------------------------------------------------------------------------ */
 static void ask_sputnik_to_minimise(void)
 {
@@ -99,7 +110,7 @@ struct wl_proxy *wl_proxy_marshal_flags(struct wl_proxy *p, uint32_t opcode, con
 {
     static struct wl_proxy *(*real)(struct wl_proxy *, uint32_t, const struct wl_interface *, uint32_t, uint32_t,
                                     union wl_argument *);
-    if (!real) real = dlsym(RTLD_NEXT, "wl_proxy_marshal_array_flags");
+    if (!real) real = real_of("wl_proxy_marshal_array_flags");
     union wl_argument a[MAX_ARGS] = { 0 };
     const struct wl_interface *pi = iface_of(p);
     va_list ap;
@@ -113,7 +124,7 @@ struct wl_proxy *wl_proxy_marshal_flags(struct wl_proxy *p, uint32_t opcode, con
 void wl_proxy_marshal(struct wl_proxy *p, uint32_t opcode, ...)   /* older programs */
 {
     static void (*real)(struct wl_proxy *, uint32_t, union wl_argument *);
-    if (!real) real = dlsym(RTLD_NEXT, "wl_proxy_marshal_array");
+    if (!real) real = real_of("wl_proxy_marshal_array");
     union wl_argument a[MAX_ARGS] = { 0 };
     const struct wl_interface *pi = iface_of(p);
     va_list ap;
@@ -152,7 +163,7 @@ int wl_proxy_add_listener(struct wl_proxy *p, void (**impl)(void), void *data)
 {
     static int (*real)(struct wl_proxy *, void (**)(void), void *);
     static int off = -1;
-    if (!real) real = dlsym(RTLD_NEXT, "wl_proxy_add_listener");
+    if (!real) real = real_of("wl_proxy_add_listener");
     if (!real) return -1;
     if (off < 0) { const char *e = getenv("SPUTNIK_SERVER_TITLEBARS"); off = e && strcmp(e, "1") == 0; }
     const struct wl_interface *i = iface_of(p);
